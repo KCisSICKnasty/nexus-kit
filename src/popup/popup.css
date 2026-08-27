@@ -1,0 +1,133 @@
+:root {
+	--color-zinc-50: #fafafa;
+	--color-zinc-100: #f4f4f5;
+	--color-zinc-200: #e4e4e7;
+	--color-zinc-300: #d4d4d8;
+	--color-zinc-400: #a1a1aa;
+	--color-zinc-500: #71717a;
+	--color-zinc-600: #52525b;
+	--color-zinc-700: #3e3e47;
+	--color-zinc-800: #29292e;
+	--color-zinc-900: #1d1d21;
+	--color-zinc-950: #0f0f10;
+	--radius: 5px;
+}
+
+@font-face {
+	font-family: "Material Icons Outlined";
+	font-style: normal;
+	font-weight: 400;
+	src: url(https://fonts.gstatic.com/s/materialiconsoutlined/v110/gok-H7zzDkdnRel8-DQ6KAXJ69wP1tGnf4ZGhUce.woff2) format("woff2");
+}
+
+.material-icons-outlined {
+	font-family: "Material Icons Outlined", sans-serif;
+	font-weight: normal;
+	font-style: normal;
+	font-size: 24px;
+	letter-spacing: normal;
+	text-transform: none;
+	display: inline-block;
+	white-space: nowrap;
+	word-wrap: normal;
+	direction: ltr;
+	-moz-font-feature-settings: "liga";
+	font-feature-settings: "liga";
+	-moz-osx-font-smoothing: grayscale;
+	vertical-align: middle;
+}
+
+div.chevron > i.material-icons-outlined {
+	cursor: help;
+}
+
+body {
+	margin: 0;
+	padding: 10px;
+	background-color: var(--color-zinc-950);
+	user-select: none;
+}
+
+#prefsMain {
+	border-radius: 0.75em;
+	width: 32rem;
+	
+	font-family:
+		"Twemoji Country Flags", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+		"Noto Color Emoji";
+}
+
+
+@media (max-width: 480px) and (pointer: coarse) {
+	#prefsMain {
+		width: 100%;
+	}
+}
+
+.nx-toggle__label {
+	max-width: 400px;
+}
+
+.tooltip {
+	position: relative;
+}
+
+.tooltip:before,
+.tooltip:after {
+	display: block;
+	opacity: 0;
+	transition: 0.3s opacity;
+	visibility: hidden;
+}
+
+.tooltip:hover:before,
+.tooltip:hover:after {
+	opacity: 1;
+	visibility: visible;
+}
+
+.tooltip:before {
+	content: attr(data-text);
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	left: 100%;
+	margin-left: 15px;
+	width: 300px;
+	padding: 10px;
+	border-radius: 10px;
+	background: #000;
+	color: var(--color-zinc-200);
+	text-align: center;
+	white-space-collapse: preserve-breaks;
+}
+
+.tooltip.left:before {
+	left: initial;
+	margin: initial;
+	right: 100%;
+	margin-right: 15px;
+}
+
+.tooltip:after {
+	content: "";
+	position: absolute;
+	left: 100%;
+	margin-left: -5px;
+	top: 50%;
+	transform: translateY(-50%);
+	border: 10px solid #000;
+	border-color: transparent black transparent transparent;
+}
+
+.nx-toggle__label:has(+ button:hover) > span,
+.nx-toggle__label:hover:has(+ button) > span {
+	text-shadow:
+		0 0 1px darkorange,
+		0 0 1px darkorange,
+		0 0 1px darkorange;
+}
+.nx-toggle__label:has(+ button:hover) > .text-neutral-subdued,
+.nx-toggle__label:hover:has(+ button) > .text-neutral-subdued {
+	color: var(--color-zinc-200);
+}

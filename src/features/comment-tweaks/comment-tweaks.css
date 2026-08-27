@@ -1,0 +1,46 @@
+#zoom-overlay {
+	position: fixed;
+	z-index: 1000;
+	pointer-events: none;
+	opacity: 0;
+	transition:
+		transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+		opacity 0.3s ease;
+	transform-origin: top left;
+}
+
+#zoom-overlay.zooming {
+	opacity: 1;
+}
+
+.comments ul.actions {
+	& > li {
+		&:has(.btn > svg.icon-report) {
+			order: -1;
+		}
+
+		&.nmx-comment-action {
+			order: -2;
+			text-align: center;
+
+			a.disabled {
+				opacity: 0.4;
+				cursor: default;
+				pointer-events: none;
+			}
+
+			a.progress {
+				cursor: progress;
+			}
+		}
+	}
+
+	& .btn:has(> svg.icon-report) {
+		border: 1px solid var(--danger-weak);
+		background-color: #d002;
+
+		&::before {
+			background-color: #d004;
+		}
+	}
+}

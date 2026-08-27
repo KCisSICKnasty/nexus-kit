@@ -1,0 +1,258 @@
+#nmx-media-viewer {
+	position: fixed;
+	inset: 0;
+	display: none;
+	flex-direction: column;
+	gap: 10px;
+	padding: 10px 0;
+	box-sizing: border-box;
+	background: rgba(0, 0, 0, 0.92);
+	z-index: 2147483000;
+
+	&.nmx-open:not(.nmx-paused) {
+		display: flex;
+	}
+}
+
+body.nmx-media-viewer-locked {
+	overflow: hidden;
+}
+
+
+html.nmx-media-viewer-peeking [role="menu"] {
+	visibility: hidden !important;
+	pointer-events: none !important;
+}
+
+#nmx-media-viewer-topbar {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 0 20px;
+	color: white;
+}
+
+#nmx-media-viewer-label-group {
+	display: flex;
+	min-width: 0;
+	align-items: baseline;
+	gap: 10px;
+}
+
+#nmx-media-viewer-section-label {
+	overflow: hidden;
+	font-size: 18px;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+#nmx-media-viewer-position {
+	font-size: 13px;
+	white-space: nowrap;
+	opacity: 0.7;
+}
+
+#nmx-media-viewer-top-actions {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 8px;
+}
+
+.nmx-media-viewer-icon-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border: none;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.08);
+	color: white;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+
+	& > svg {
+		width: 20px;
+		height: 20px;
+		fill: currentcolor;
+	}
+
+	&:hover {
+		background: rgba(255, 255, 255, 0.18);
+	}
+}
+
+#nmx-media-viewer-thumb-bar {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 14px;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 4px 20px 10px;
+	box-sizing: border-box;
+}
+
+.nmx-media-viewer-thumb-group {
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	gap: 6px;
+	padding-right: 14px;
+	border-right: 1px solid rgba(255, 255, 255, 0.18);
+
+	&:last-child {
+		padding-right: 0;
+		border-right: none;
+	}
+}
+
+.nmx-media-viewer-thumb-group-label {
+	overflow: hidden;
+	max-width: 220px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	font-size: 11px;
+	letter-spacing: 0.06em;
+	color: rgba(255, 255, 255, 0.55);
+}
+
+.nmx-media-viewer-thumb-group-items {
+	display: flex;
+	gap: 6px;
+}
+
+.nmx-media-viewer-thumbnail {
+	position: relative;
+	flex: 0 0 auto;
+	height: 56px;
+	width: 56px;
+	padding: 0;
+	overflow: hidden;
+	border: 2px solid var(--color-orange-900);
+	border-radius: 4px;
+	background: black;
+	cursor: pointer;
+	opacity: 0.55;
+	transition:
+		opacity 0.2s,
+		border-color 0.2s;
+
+	& > img {
+		height: 100%;
+		width: 100%;
+		object-fit: cover;
+	}
+
+	&:hover {
+		opacity: 0.85;
+	}
+
+	&.nmx-current {
+		border-color: var(--color-orange-500);
+		opacity: 1;
+	}
+
+	&.nmx-media-viewer-thumbnail--cover::after {
+		content: "★";
+		position: absolute;
+		right: 2px;
+		bottom: 1px;
+		font-size: 10px;
+		color: gold;
+		text-shadow: 0 0 2px black;
+	}
+}
+
+#nmx-media-viewer-image {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+	align-items: center;
+	justify-content: center;
+	cursor: default;
+
+	& > img {
+		max-height: 100%;
+		max-width: 90%;
+		border-radius: 6px;
+		pointer-events: none;
+		transition: opacity 0.2s ease;
+	}
+}
+
+#nmx-media-viewer-controls {
+	display: flex;
+	flex: 0 0 auto;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	padding: 0 20px;
+}
+
+.nmx-media-viewer-control {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 14px;
+	border: none;
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.1);
+	color: white;
+	cursor: pointer;
+	font-size: 13px;
+	transition: background-color 0.15s ease;
+
+	& > svg {
+		height: 16px;
+		width: 16px;
+		fill: currentcolor;
+	}
+
+	&:hover {
+		background: rgba(255, 255, 255, 0.2);
+	}
+
+	&.nmx-disabled {
+		cursor: not-allowed;
+		opacity: 0.35;
+		pointer-events: none;
+	}
+}
+
+.nmx-media-viewer-arrow {
+	position: absolute;
+	top: 50%;
+	color: white;
+	cursor: pointer;
+	font-size: 48px;
+	line-height: 1;
+	opacity: 0.7;
+	transform: translateY(-50%);
+	transition: opacity 0.15s ease;
+	user-select: none;
+
+	&:hover {
+		opacity: 1;
+	}
+
+	&.nmx-left-arrow {
+		left: 15px;
+	}
+
+	&.nmx-right-arrow {
+		right: 15px;
+	}
+}
+
+.nmx-transparent {
+	opacity: 0;
+}
+
+.nmx-highlight {
+	outline: 3px solid var(--color-orange-500);
+	outline-offset: 3px;
+}

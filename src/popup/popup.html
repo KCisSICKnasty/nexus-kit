@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<link href="popup-nexus.css" rel="stylesheet" />
+	<link href="popup.css" rel="stylesheet" />
+	<script src="../shared/flag-font.js" defer></script>
+	<script src="popup.js" defer></script>
+</head>
+
+<body>
+	<div id="prefsMain" class="bg-surface-mid flex-1 gap-2 rounded-lg max-w-2xl p-4">
+		<div class="pb-2">
+			<h2 class="typography-heading-sm text-neutral-strong flex items-center gap-x-2"><svg viewBox="0 0 24 24"
+					style="width:1.5rem;height:1.5rem" role="presentation" class="shrink-0">
+					<path
+						d="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z"
+						style="fill:currentColor"></path>
+				</svg><span>Nexus Kit Preferences</span></h2>
+		</div>
+		<div class="space-y-4">
+			<div class="flex flex-col gap-y-6">
+
+				<div class="space-y-2">
+
+					<!-- optToggleUnreadNotificationTitles -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleUnreadNotificationTitles">
+							<span class="typography-body-lg text-neutral-strong">🔔 Unread counts in page title</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Prefix the page title with unread notification/inbox counts,<br>
+								e.g. &quot;🔔5 ✉️1 · Page Title&quot;.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleUnreadNotificationTitles" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--unchecked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleFilesTabTweaks -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleFilesTabTweaks">
+							<span class="typography-body-lg text-neutral-strong">📄 Files tab tweaks</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Improved content preview with search, hash comparison, and risk flagging. Show file &quot;names&quot;. Add missing file archive button. Add File ID with copy button.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleFilesTabTweaks" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleAdvancedModSearch -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleAdvancedModSearch">
+							<span class="typography-body-lg text-neutral-strong">🔎 Advanced mod search</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Adds match type toggles to mod search filters for Tags, Title, and Description fields.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleAdvancedModSearch" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleCommentTweaks -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleCommentTweaks">
+							<span class="typography-body-lg text-neutral-strong">💬 Comment tweaks</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Copy Link/Text &amp; Translate buttons. Highlight linked comment. Shift+Hover avatars to zoom.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleCommentTweaks" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleNewTagStyles -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleNewTagStyles">
+							<span class="typography-body-lg text-neutral-strong">🏷️ Improved mod tagging layout</span>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleNewTagStyles" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleModEditMediaViewer -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleModEditMediaViewer">
+							<span class="typography-body-lg text-neutral-strong">🖼️ Mod Edit: Image viewer</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Click an image thumbnail on a mod&#x27;s Media edit tab to open a full-screen viewer with keyboard/scroll navigation and per-image menu actions built in.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleModEditMediaViewer" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleModEditFilesTweaks -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleModEditFilesTweaks">
+							<span class="typography-body-lg text-neutral-strong">📄 Mod Edit: Files tweaks</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								On a mod&#x27;s Files edit tab, show a scan-status icon and file size next to each file&#x27;s name, plus a button to preview file contents.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleModEditFilesTweaks" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleModEditGeneralToolbarTools -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleModEditGeneralToolbarTools">
+							<span class="typography-body-lg text-neutral-strong">🧰 Mod Edit: Description editor tools</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Adds Find &amp; Replace, Fix Legacy Nexus Issues, and Linkify Bare URLs buttons to the Full description editor&#x27;s toolbar.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleModEditGeneralToolbarTools" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optTogglePageTitleTweaks -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optTogglePageTitleTweaks">
+							<span class="typography-body-lg text-neutral-strong">🔖 Tweak page titles for nicer tabs and bookmarks</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								e.g. &#x27;SkyUI&#x27; instead of &#x27;SkyUI at Skyrim Special Edition Nexus - Mods and Community&#x27;
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optTogglePageTitleTweaks" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleMediaTermsAutoAgree -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleMediaTermsAutoAgree">
+							<span class="typography-body-lg text-neutral-strong">☑️ Auto-check image/video terms box</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								When editing an image/video page, automatically check &#x27;I agree to the terms and conditions&#x27;
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleMediaTermsAutoAgree" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+
+</html>

@@ -1,0 +1,225 @@
+{
+	"manifest_version": 3,
+	"name": "Nexus Kit",
+	"version": "14.0",
+	"description": "Quality-of-life tweaks for the Nexus Mods website.",
+	"nmxVariant": "user",
+	"permissions": [
+		"declarativeNetRequest",
+		"scripting",
+		"storage",
+		"webNavigation"
+	],
+	"host_permissions": [
+		"*://img.youtube.com/*",
+		"*://*.nexusmods.com/*"
+	],
+	"browser_specific_settings": {
+		"gecko": {
+			"id": "@wxmichael.nexus-kit",
+			"strict_min_version": "142.0",
+			"data_collection_permissions": {
+				"required": [
+					"none"
+				]
+			}
+		}
+	},
+	"icons": {
+		"32": "images/icon-32.png",
+		"64": "images/icon-64.png",
+		"128": "images/icon-128.png"
+	},
+	"action": {
+		"default_area": "navbar",
+		"default_popup": "src/popup/popup.html",
+		"default_title": "Nexus Kit"
+	},
+	"background": {
+		"scripts": [
+			"src/background/background.js",
+			"src/shared/toggle.js"
+		]
+	},
+	"declarative_net_request": {
+		"rule_resources": [
+			{
+				"id": "youtube_thumbnail_fix",
+				"enabled": true,
+				"path": "src/features/youtube-thumbnail-fix/youtube-thumbnail-fix-rules.json"
+			}
+		]
+	},
+	"content_scripts": [
+		{
+			"matches": [
+				"*://www.nexusmods.com/*"
+			],
+			"run_at": "document_start",
+			"css": [
+				"src/features/dark-theme-fixes/dark-theme-fixes.css"
+			]
+		},
+		{
+			"matches": [
+				"*://*.nexusmods.com/*"
+			],
+			"run_at": "document_start",
+			"exclude_matches": [
+				"*://graphql.nexusmods.com/*",
+				"*://help.nexusmods.com/*",
+				"*://www.nexusmods.com/admin",
+				"*://www.nexusmods.com/admin/games/*",
+				"*://www.nexusmods.com/admin/members/*",
+				"*://www.nexusmods.com/admin/moderation/*",
+				"*://www.nexusmods.com/admin/uploads/*",
+				"*://www.nexusmods.com/admin/users/edit*",
+				"*://www.nexusmods.com/admin/vortex/*"
+			],
+			"js": [
+				"src/shared/toggle.js",
+				"src/features/disable-dark-reader/disable-dark-reader.js",
+				"src/features/unread-notification-titles/unread-notification-titles.js"
+			]
+		},
+		{
+			"matches": [
+				"*://*.nexusmods.com/*/images/edit*",
+				"*://*.nexusmods.com/*/supporterimages/edit*",
+				"*://*.nexusmods.com/*/videos/edit*"
+			],
+			"js": [
+				"src/shared/toggle.js",
+				"src/features/media-edit-tos/media-edit-tos.js"
+			]
+		},
+		{
+			"matches": [
+				"*://*.nexusmods.com/*/mods/*/edit/*",
+				"*://*.nexusmods.com/mods/*/edit/*"
+			],
+			"run_at": "document_start",
+			"js": [
+				"src/shared/toggle.js",
+				"src/shared/risk-extensions.js",
+				"src/shared/content-preview-modal.js",
+				"src/shared/linkify.js",
+				"src/features/mod-edit-media/mod-edit-media.js",
+				"src/features/mod-edit-files/mod-edit-files.js",
+				"src/features/mod-edit-general/mod-edit-general.js"
+			]
+		},
+		{
+			"matches": [
+				"*://*.nexusmods.com/*/mods/*",
+				"*://*.nexusmods.com/mods/*"
+			],
+			"js": [
+				"src/shared/toggle.js",
+				"src/shared/flag-font.js",
+				"src/shared/risk-extensions.js",
+				"src/shared/content-preview-modal.js",
+				"src/features/files-tab-tweaks/files-tab-tweaks.js",
+				"src/features/new-tag-styles/new-tag-styles.js"
+			]
+		},
+		{
+			"matches": [
+				"*://*.nexusmods.com/*/images/*",
+				"*://*.nexusmods.com/*/mods/*",
+				"*://*.nexusmods.com/mods/*",
+				"*://*.nexusmods.com/*/supporterimages/*",
+				"*://*.nexusmods.com/*/videos/*",
+				"*://*.nexusmods.com/news/*",
+				"*://*.nexusmods.com/posts/*"
+			],
+			"css": [
+				"src/features/comment-tweaks/comment-tweaks.css"
+			],
+			"js": [
+				"src/shared/toggle.js",
+				"src/features/comment-tweaks/comment-tweaks.js",
+				"src/features/page-title-tweaks/page-title-tweaks.js"
+			]
+		},
+		{
+			"matches": [
+				"*://*.nexusmods.com/mods*"
+			],
+			"js": [
+				"src/shared/toggle.js",
+				"src/features/page-title-tweaks/page-title-tweaks.js"
+			]
+		},
+		{
+			"matches": [
+				"*://*.nexusmods.com/games/*/mods*",
+				"*://*.nexusmods.com/mods*"
+			],
+			"run_at": "document_start",
+			"js": [
+				"src/shared/toggle.js",
+				"src/features/advanced-mod-search/advanced-mod-search.js"
+			]
+		},
+		{
+			"matches": [
+				"*://*.nexusmods.com/my-reports*"
+			],
+			"css": [
+				"src/features/my-reports-fixes/my-reports-fixes.css"
+			]
+		}
+	],
+	"web_accessible_resources": [
+		{
+			"resources": [
+				"src/shared/safe_dll_hashes.txt",
+				"src/shared/content-preview-modal.css"
+			],
+			"matches": [
+				"*://*.nexusmods.com/*/mods/*",
+				"*://*.nexusmods.com/mods/*",
+				"*://*.nexusmods.com/admin/uploads/queue*"
+			]
+		},
+		{
+			"resources": [
+				"src/shared/TwemojiCountryFlags.woff2"
+			],
+			"matches": [
+				"*://*.nexusmods.com/*"
+			]
+		},
+		{
+			"resources": [
+				"src/features/mod-edit-files/mod-edit-files-inject.js"
+			],
+			"matches": [
+				"*://*.nexusmods.com/*/mods/*/edit/*",
+				"*://*.nexusmods.com/mods/*/edit/*"
+			]
+		},
+		{
+			"resources": [
+				"src/features/advanced-mod-search/advanced-mod-search-inject.js"
+			],
+			"matches": [
+				"*://*.nexusmods.com/games/*/mods*",
+				"*://*.nexusmods.com/mods*"
+			]
+		},
+		{
+			"resources": [
+				"src/shared/game-domains.json"
+			],
+			"matches": [
+				"*://*.nexusmods.com/*/mods/*/edit/*",
+				"*://*.nexusmods.com/mods/*/edit/*"
+			]
+		}
+	],
+	"content_security_policy": {
+		"extension_pages": "default-src 'self'; script-src 'self'; font-src 'self' data: https://next.nexusmods.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://img.youtube.com;"
+	}
+}

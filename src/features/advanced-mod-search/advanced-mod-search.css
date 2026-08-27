@@ -1,0 +1,60 @@
+
+[data-e2eid="tags-filter"] > .space-y-1:first-child {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 0.5rem;
+}
+
+[data-e2eid="tags-filter"] > .space-y-1:first-child > .space-y-3 {
+	flex-basis: 100%;
+	
+	min-width: 0;
+}
+
+.nmx-tag-mode-toggle {
+	min-height: 0;
+	padding-top: 0.125rem;
+	padding-bottom: 0.125rem;
+}
+
+
+.nmx-tag-mode-tooltip {
+	position: absolute;
+	pointer-events: none;
+}
+
+.nmx-tag-mode-tooltip svg {
+	position: absolute;
+	pointer-events: none;
+}
+
+.nmx-tag-mode-tooltip span {
+	white-space: pre-line;
+	text-align: center;
+}
+
+
+[data-e2eid="search-parameters-filter"] .w-full:has(> #title-search-parameters),
+[data-e2eid="search-parameters-filter"] .w-full:has(> #description-search-parameters) {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+
+#title-search-parameters,
+#description-search-parameters {
+	width: auto;
+	min-width: 0;
+	flex: 1 1 auto;
+}
+
+.nmx-field-op-toggle {
+	flex-shrink: 0;
+	min-height: 0;
+	padding-top: 0.125rem;
+	padding-bottom: 0.125rem;
+	
+	white-space: pre-line;
+}

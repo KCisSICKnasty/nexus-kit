@@ -1,0 +1,489 @@
+:root {
+	--color-zinc-50: #fafafa;
+	--color-zinc-100: #f4f4f5;
+	--color-zinc-200: #e4e4e7;
+	--color-zinc-300: #d4d4d8;
+	--color-zinc-400: #a1a1aa;
+	--color-zinc-500: #71717a;
+	--color-zinc-600: #52525b;
+	--color-zinc-700: #3e3e47;
+	--color-zinc-800: #29292e;
+	--color-zinc-900: #1d1d21;
+	--radius: 5px;
+}
+
+.popup-mod-tagging {
+	max-width: 1000px !important;
+	border-radius: var(--radius) !important;
+
+	
+	& > div:first-child > h2:first-child {
+		display: none !important;
+	}
+
+	
+	& .legend {
+		display: none !important;
+	}
+
+	
+	& .neutral {
+		background-color: var(--color-zinc-600) !important;
+	}
+
+	
+	& div.vote-tag-section {
+		border-radius: var(--radius) !important;
+		border: 1px solid var(--color-zinc-500) !important;
+		padding: 8px !important;
+		padding-bottom: 0 !important;
+		margin: 0 !important;
+
+		
+		@supports not (grid-template-rows: masonry) {
+			height: auto !important;
+			align-self: start !important;
+		}
+
+		
+		&:not(:has(li)) {
+			display: none !important;
+		}
+	}
+
+	& .tag-list {
+		
+		& li.tag {
+			border-radius: var(--radius) !important;
+			display: inline-flex !important;
+			box-sizing: border-box !important;
+			flex-direction: row !important;
+			flex-wrap: nowrap !important;
+			margin: 0 0 8px 0 !important;
+			width: 100% !important;
+			padding: 0 6px !important;
+			vertical-align: middle !important;
+
+			
+			&.moderated {
+				opacity: 1 !important;
+				background-color: #15acd6 !important;
+
+				
+				&:has(li[id$="-action-reject"][class="invisible"]) {
+					background-color: hsl(193, 82%, 30%) !important;
+				}
+			}
+
+			
+			& > svg {
+				display: none !important;
+			}
+
+			
+			& > span {
+				margin: 0 !important;
+				padding: 0 !important;
+				vertical-align: middle !important;
+				padding-top: 4px !important;
+				color: var(--color-zinc-300) !important;
+			}
+
+			
+			& > ul {
+				padding-top: 5px !important;
+			}
+
+			
+			& > .flex-label {
+				padding: 0 !important;
+				flex-grow: 1 !important;
+
+				
+				&:first-of-type {
+					display: flex !important;
+					align-items: center !important;
+
+					
+					&::before {
+						content: "" !important;
+						font-size: 1.8em !important;
+						text-shadow: 0 0 2px black !important;
+						flex-shrink: 0 !important;
+						margin-right: 4px !important;
+					}
+				}
+			}
+
+			
+			& ul.tag-icons {
+				min-width: fit-content !important;
+			}
+
+			& svg.tag-icon {
+				fill: var(--color-zinc-300) !important;
+				stroke: black !important;
+				stroke-width: 1px !important;
+
+				&:hover {
+					stroke-width: 2px !important;
+
+					&.tag-icon-approve,
+					&.tag-icon-vote-up {
+						fill: #4da22c !important;
+					}
+
+					&.tag-icon-reject,
+					&.tag-icon-vote-down {
+						fill: #dc3d3d !important;
+					}
+				}
+			}
+
+			
+			&.moderated,
+			&.author-confirmed,
+			&.user-confirmed,
+			&.rejected,
+			&.not-confirmed {
+				& span,
+				& .flex-label {
+					color: var(--color-zinc-900) !important;
+				}
+				& svg.tag-icon {
+					fill: var(--color-zinc-900) !important;
+				}
+			}
+		}
+	}
+
+	& > div:first-child {
+		
+		& > div[class="clearfix"]::before,
+		& > div[class="clearfix"]::after {
+			content: none !important;
+		}
+
+		
+		& > div:not([id="error-box"]) {
+			display: grid !important;
+			grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+			grid-template-rows: masonry !important;
+			gap: 8px !important;
+			row-gap: 8px !important;
+		}
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-2492-element) {
+		order: -5 !important;
+	}
+
+	& div.vote-tag-section:has(li#tag-4777-element) > h3::before {
+		content: "🔞 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-4488-element) {
+		order: -4 !important;
+	}
+
+	& div.vote-tag-section:has(li#tag-4488-element) > h3::before {
+		content: "🤖 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-3378-element) {
+		order: -3 !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-4353-element) {
+		order: -2 !important;
+
+		
+		& ul.tag-list {
+			display: flex !important;
+			flex-direction: column !important;
+		}
+
+		& li#tag-4898-element {
+			order: 0 !important; 
+		}
+		& li#tag-4852-element {
+			order: 1 !important; 
+		}
+		& li#tag-4849-element {
+			order: 2 !important; 
+		}
+		& li#tag-4846-element {
+			order: 3 !important; 
+		}
+		& li#tag-4843-element {
+			order: 4 !important; 
+		}
+		& li#tag-4840-element {
+			order: 5 !important; 
+		}
+		& li#tag-4837-element {
+			order: 6 !important; 
+		}
+		& li#tag-4816-element {
+			order: 7 !important; 
+		}
+		& li#tag-4712-element {
+			order: 8 !important; 
+		}
+		& li#tag-4686-element {
+			order: 9 !important; 
+		}
+		& li#tag-4428-element {
+			order: 10 !important; 
+		}
+		& li#tag-4358-element {
+			order: 11 !important; 
+		}
+		& li#tag-4353-element {
+			order: 12 !important; 
+		}
+		& li#tag-3183-element {
+			order: 13 !important; 
+		}
+	}
+
+	& div.vote-tag-section:has(li#tag-4353-element) > h3::before {
+		content: "🎉 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-4886-element) {
+		order: -1 !important;
+
+		
+		& ul.tag-list {
+			display: flex !important;
+			flex-direction: column !important;
+		}
+
+		& li#tag-4886-element {
+			order: 0 !important; 
+		}
+		& li#tag-4883-element {
+			order: 1 !important; 
+		}
+		& li#tag-4762-element {
+			order: 2 !important; 
+		}
+		& li#tag-4740-element {
+			order: 3 !important; 
+		}
+		& li#tag-4581-element {
+			order: 4 !important; 
+		}
+		& li#tag-4579-element {
+			order: 5 !important; 
+		}
+		& li#tag-4578-element {
+			order: 6 !important; 
+		}
+		& li#tag-4545-element {
+			order: 7 !important; 
+		}
+		& li#tag-4485-element {
+			order: 8 !important; 
+		}
+		& li#tag-4413-element {
+			order: 9 !important; 
+		}
+		& li#tag-4408-element {
+			order: 10 !important; 
+		}
+		& li#tag-4393-element {
+			order: 11 !important; 
+		}
+		& li#tag-4368-element {
+			order: 12 !important; 
+		}
+		& li#tag-4263-element {
+			order: 13 !important; 
+		}
+		& li#tag-4233-element {
+			order: 14 !important; 
+		}
+		& li#tag-3843-element {
+			order: 15 !important; 
+		}
+		& li#tag-3278-element {
+			order: 16 !important; 
+		}
+		& li#tag-2594-element {
+			order: 17 !important; 
+		}
+		& li#tag-2106-element {
+			order: 18 !important; 
+		}
+		& li#tag-1745-element {
+			order: 19 !important; 
+		}
+	}
+
+	& div.vote-tag-section:has(li#tag-4886-element) > h3::before {
+		content: "🏆 " !important;
+	}
+
+	
+	#tag-1069-element > span:first-of-type::before {
+		content: "🎌" !important;
+	}
+
+	
+	#tag-3518-element > span:first-of-type::before {
+		content: "👻" !important;
+	}
+
+	
+	#tag-1070-element > span:first-of-type::before {
+		content: "🤪" !important;
+	}
+
+	
+	#tag-4700-element > span:first-of-type::before {
+		content: "🏳️‍🌈" !important;
+	}
+
+	
+	#tag-1034-element > span:first-of-type::before {
+		content: "📖" !important;
+	}
+
+	
+	#tag-1594-element > span:first-of-type::before {
+		content: "🦄" !important;
+	}
+
+	
+	#tag-1429-element > span:first-of-type::before {
+		content: "🚫" !important;
+	}
+
+	
+	#tag-1071-element > span:first-of-type::before {
+		content: "🔞" !important;
+	}
+
+	
+	#tag-3378-element > span:first-of-type::before {
+		content: "⚠️" !important;
+	}
+
+	
+	#tag-1107-element > span:first-of-type::before {
+		content: "🎬" !important;
+	}
+
+	
+	#tag-1040-element > span:first-of-type::before {
+		content: "💾" !important;
+	}
+
+	
+	#tag-1428-element > span:first-of-type::before {
+		content: "🔠" !important;
+	}
+
+	
+	#tag-1074-element > span:first-of-type::before {
+		content: "✨" !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-4388-element) {
+		order: -6 !important;
+	}
+
+	& div.vote-tag-section:has(li#tag-4388-element) > h3::before {
+		content: "🔠 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-1056-element) > h3::before {
+		content: "🔊 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-1043-element) > h3::before {
+		content: "⚖️ " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-1755-element) > h3::before {
+		content: "🧍 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-1059-element) > h3::before {
+		content: "🧑 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-4703-element) > h3::before {
+		content: "🧩 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-1055-element) > h3::before {
+		content: "⚙️ " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-1213-element) > h3::before {
+		content: "🏞️ " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-3903-element) > h3::before {
+		content: "📦 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-2048-element) > h3::before {
+		content: "📋 " !important;
+	}
+
+	
+	
+	
+	& div.vote-tag-section:has(li#tag-1075-element) > h3::before {
+		content: "🧰 " !important;
+	}
+}

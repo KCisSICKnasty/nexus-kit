@@ -1,0 +1,21 @@
+[
+	{
+		"id": 1,
+		"priority": 1,
+		"action": {
+			"type": "redirect",
+			"redirect": {
+				"regexSubstitution": "https://img.youtube.com/vi/\\1/\\2"
+			}
+		},
+		"condition": {
+			"regexFilter": "^https://img\\.youtube\\.com/vi/([\\w-]+)\\?[^/]*/(mqdefault\\.jpg.*)$",
+			"requestDomains": [
+				"img.youtube.com"
+			],
+			"resourceTypes": [
+				"image"
+			]
+		}
+	}
+]
