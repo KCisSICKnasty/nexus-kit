@@ -14,6 +14,58 @@
             pathContains: "/mods"
         } ]
     });
+    browser.webNavigation.onHistoryStateUpdated.addListener(details => {
+        if (details.frameId !== 0) return;
+        browser.scripting.insertCSS({
+            target: {
+                tabId: details.tabId
+            },
+            files: [ "src/features/profile-quick-buttons/profile-quick-buttons.css", "src/features/warning-fixes/warning-fixes.css" ]
+        }).catch(error => console.error("Failed to insert profile-quick-buttons CSS after a soft navigation:", error));
+        browser.scripting.executeScript({
+            target: {
+                tabId: details.tabId
+            },
+            files: [ "src/shared/toggle.js", "src/features/profile-quick-buttons/profile-quick-buttons.js" ]
+        }).catch(error => console.error("Failed to inject profile-quick-buttons after a soft navigation:", error));
+    }, {
+        url: [ {
+            hostSuffix: "nexusmods.com",
+            pathContains: "/profile"
+        } ]
+    });
+    browser.webNavigation.onHistoryStateUpdated.addListener(details => {
+        if (details.frameId !== 0) return;
+        browser.scripting.executeScript({
+            target: {
+                tabId: details.tabId
+            },
+            files: [ "src/shared/toggle.js", "src/shared/settings.js", "src/features/context-sidebar/context-sidebar.js" ]
+        }).catch(error => console.error("Failed to inject context-sidebar after a soft navigation:", error));
+    }, {
+        url: [ {
+            hostSuffix: "nexusmods.com",
+            pathContains: "/profile"
+        }, {
+            hostSuffix: "nexusmods.com",
+            pathContains: "/users"
+        }, {
+            hostSuffix: "nexusmods.com",
+            pathContains: "/mods"
+        }, {
+            hostSuffix: "nexusmods.com",
+            pathContains: "/images"
+        }, {
+            hostSuffix: "nexusmods.com",
+            pathContains: "/videos"
+        }, {
+            hostSuffix: "nexusmods.com",
+            pathContains: "/supporterimages"
+        }, {
+            hostSuffix: "nexusmods.com",
+            pathContains: "/collections"
+        } ]
+    });
     if (LEGACY_STORAGE_KEYS.length > 0) {
         browser.runtime.onInstalled.addListener(() => {
             browser.storage.local.remove(LEGACY_STORAGE_KEYS).catch(error => {

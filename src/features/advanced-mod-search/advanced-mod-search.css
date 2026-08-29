@@ -8,7 +8,7 @@
 
 [data-e2eid="tags-filter"] > .space-y-1:first-child > .space-y-3 {
 	flex-basis: 100%;
-	
+
 	min-width: 0;
 }
 
@@ -55,6 +55,6 @@
 	min-height: 0;
 	padding-top: 0.125rem;
 	padding-bottom: 0.125rem;
-	
+
 	white-space: pre-line;
 }

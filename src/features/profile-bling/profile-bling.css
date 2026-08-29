@@ -1,0 +1,142 @@
+[data-nmx-bling-tier] {
+	position: relative;
+}
+
+
+[data-nmx-bling-tier="bronze"] {
+	background-color: rgba(205, 127, 50, 0.22) !important;
+}
+[data-nmx-bling-tier="bronze"] .text-creator-strong {
+	color: #cd7f32 !important;
+}
+
+
+[data-nmx-bling-tier="silver"],
+[data-nmx-bling-tier="gold"] {
+	background-repeat: no-repeat;
+	background-size: 250% 100%;
+	background-position: 200% 0;
+	animation: nmx-bling-shimmer 2.6s ease-in-out infinite !important;
+}
+
+[data-nmx-bling-tier="silver"] {
+	background-color: rgba(198, 202, 208, 0.24) !important;
+	background-image: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.9) 50%, transparent 70%) !important;
+}
+[data-nmx-bling-tier="silver"] .text-creator-strong {
+	color: #d7dade !important;
+}
+
+[data-nmx-bling-tier="gold"] {
+	background-color: rgba(255, 200, 60, 0.26) !important;
+	background-image: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.95) 50%, transparent 70%) !important;
+	animation-duration: 2.1s !important;
+}
+[data-nmx-bling-tier="gold"] .text-creator-strong {
+	color: #ffd54a !important;
+}
+
+@keyframes nmx-bling-shimmer {
+	0%,
+	15% {
+		background-position: 200% 0;
+	}
+	85%,
+	100% {
+		background-position: -100% 0;
+	}
+}
+
+
+[data-nmx-bling-tier="gold"][data-nmx-bling-mode="torrent"] {
+	animation:
+		nmx-bling-shimmer 0.8s ease-in-out infinite,
+		nmx-bling-shake 0.3s ease-in-out infinite,
+		nmx-bling-rainbow 1.4s linear infinite !important;
+}
+
+@keyframes nmx-bling-shake {
+	0%,
+	100% {
+		transform: translate(0, 0) rotate(0deg);
+	}
+	25% {
+		transform: translate(-1px, 1px) rotate(-1deg);
+	}
+	50% {
+		transform: translate(1px, -1px) rotate(1deg);
+	}
+	75% {
+		transform: translate(-1px, -1px) rotate(1deg);
+	}
+}
+
+@keyframes nmx-bling-rainbow {
+	0% {
+		filter: hue-rotate(0deg) saturate(1.5);
+	}
+	100% {
+		filter: hue-rotate(360deg) saturate(1.5);
+	}
+}
+
+
+.nmx-bling-particle-field {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: visible;
+}
+
+.nmx-bling-particle {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	font-size: 0.6rem;
+	line-height: 1;
+	color: #ffd54a;
+	text-shadow: 0 0 4px rgba(255, 213, 74, 0.9);
+	opacity: 0;
+	animation-name: nmx-bling-twinkle !important;
+	animation-timing-function: ease-in-out !important;
+	animation-iteration-count: infinite !important;
+	animation-duration: var(--nmx-duration, 1.6s) !important;
+	animation-delay: var(--nmx-delay, 0s) !important;
+}
+
+@keyframes nmx-bling-twinkle {
+	0%,
+	100% {
+		opacity: 0;
+		transform: translate(-50%, -50%) scale(0.4);
+	}
+	50% {
+		opacity: 1;
+		transform: translate(calc(-50% + var(--nmx-dx, 0px)), calc(-50% + var(--nmx-dy, 0px))) scale(1);
+	}
+}
+
+
+[data-nmx-bling-mode="pop"] .nmx-bling-particle,
+[data-nmx-bling-mode="torrent"] .nmx-bling-particle {
+	animation-name: nmx-bling-pop !important;
+	animation-timing-function: ease-out !important;
+}
+
+@keyframes nmx-bling-pop {
+	0% {
+		opacity: 0;
+		transform: translate(-50%, -50%) scale(0.3);
+	}
+	15% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(calc(-50% + var(--nmx-dx, 0px)), calc(-50% + var(--nmx-dy, 0px))) scale(1.1);
+	}
+}
+
+[data-nmx-bling-mode="torrent"] .nmx-bling-particle {
+	font-size: 0.75rem;
+}

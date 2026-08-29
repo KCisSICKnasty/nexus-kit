@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "Nexus Kit",
-	"version": "14.0",
+	"version": "15.0",
 	"description": "Quality-of-life tweaks for the Nexus Mods website.",
 	"nmxVariant": "user",
 	"permissions": [
@@ -111,6 +111,15 @@
 		},
 		{
 			"matches": [
+				"*://*.nexusmods.com/profile/*"
+			],
+			"js": [
+				"src/shared/toggle.js",
+				"src/features/profile-bling/profile-bling.js"
+			]
+		},
+		{
+			"matches": [
 				"*://*.nexusmods.com/*/mods/*",
 				"*://*.nexusmods.com/mods/*"
 			],
@@ -166,8 +175,13 @@
 			"matches": [
 				"*://*.nexusmods.com/my-reports*"
 			],
+			"run_at": "document_start",
 			"css": [
 				"src/features/my-reports-fixes/my-reports-fixes.css"
+			],
+			"js": [
+				"src/shared/toggle.js",
+				"src/features/my-reports-tweaks/my-reports-tweaks.js"
 			]
 		}
 	],
@@ -211,11 +225,34 @@
 		},
 		{
 			"resources": [
+				"src/features/comment-tweaks/comment-tweaks-inject.js"
+			],
+			"matches": [
+				"*://*.nexusmods.com/*/images/*",
+				"*://*.nexusmods.com/*/mods/*",
+				"*://*.nexusmods.com/mods/*",
+				"*://*.nexusmods.com/*/supporterimages/*",
+				"*://*.nexusmods.com/*/videos/*",
+				"*://*.nexusmods.com/admin/users/*/comments*",
+				"*://*.nexusmods.com/news/*",
+				"*://*.nexusmods.com/posts/*"
+			]
+		},
+		{
+			"resources": [
 				"src/shared/game-domains.json"
 			],
 			"matches": [
 				"*://*.nexusmods.com/*/mods/*/edit/*",
 				"*://*.nexusmods.com/mods/*/edit/*"
+			]
+		},
+		{
+			"resources": [
+				"src/features/my-reports-tweaks/my-reports-tweaks-inject.js"
+			],
+			"matches": [
+				"*://*.nexusmods.com/my-reports*"
 			]
 		}
 	],

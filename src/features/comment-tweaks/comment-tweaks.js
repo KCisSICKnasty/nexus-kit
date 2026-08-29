@@ -21,6 +21,8 @@
     let isShiftPressed = false;
     let currentAvatar = null;
     let avatarZoomOverlay;
+    let expectedPage = null;
+    const CORRECT_PAGE_EVENT_NAME = "nmx-comment-page-correction";
     if (postsURL.test(location.href)) {
         pageLink = document.querySelector("#fileinfo > .sideitem:nth-of-type(2) > a")?.href;
         useObserver = false;
@@ -51,11 +53,19 @@
     });
     function injectJS() {
         if ("nmxCommentTweaksLoaded" in document.body.dataset) removeJS(); else document.body.dataset.nmxCommentTweaksLoaded = "";
+        injectPageScript();
         if (document.querySelector(wrapperSelector)) processComments();
         if (useObserver) {
             const targetNode = document.querySelector(observationTargetSelector);
             observerStart(targetNode);
         }
+        document.addEventListener("click", handleModerationActionClick, true);
+    }
+    function injectPageScript() {
+        const script = document.createElement("script");
+        script.src = browser.runtime.getURL("src/features/comment-tweaks/comment-tweaks-inject.js");
+        script.addEventListener("load", () => script.remove());
+        (document.head || document.documentElement).prepend(script);
     }
     function removeJS() {
         if (useObserver) observerStop();
@@ -70,6 +80,8 @@
             content.dataset.translated = "no";
             content.replaceChildren(...content.originalNodes);
         });
+        document.removeEventListener("click", handleModerationActionClick, true);
+        expectedPage = null;
         document.removeEventListener("keydown", handleKeyDown);
         document.removeEventListener("keyup", handleKeyUp);
         avatarImageElements = document.querySelectorAll("a.comment-user > img");
@@ -126,9 +138,28 @@
             }
         }
     }
+    function handleModerationActionClick(event) {
+        const trigger = event.target.closest(".change-comment-status");
+        if (!trigger) return;
+        const commentContainer = document.querySelector(wrapperSelector);
+        if (!commentContainer?.contains(trigger)) return;
+        const activePageLink = commentContainer.querySelector(".pagination .page-selected");
+        expectedPage = activePageLink ? activePageLink.textContent.trim() : commentContainer.querySelector("#current-page-number")?.value ?? "1";
+    }
+    function correctModerationPageReset(commentContainer) {
+        if (expectedPage === null) return;
+        const page = expectedPage;
+        expectedPage = null;
+        const actualPageInput = commentContainer.querySelector("#current-page-number");
+        if (!actualPageInput || actualPageInput.value === page) return;
+        document.dispatchEvent(new CustomEvent(CORRECT_PAGE_EVENT_NAME, {
+            detail: page
+        }));
+    }
     function processComments() {
         const commentContainer = document.querySelector(wrapperSelector);
         if (commentContainer === null) return;
+        correctModerationPageReset(commentContainer);
         const comments = commentContainer.querySelectorAll("li.comment");
         if (comments.length === 0) return;
         comments.forEach((currentValue, _currentIndex, _listObj) => {
