@@ -1,6 +1,6 @@
 
 ul.tags li {
-	
+
 
 	& a.btn {
 		&,
@@ -14,7 +14,7 @@ ul.tags li {
 			background-color: #fff4 !important;
 		}
 
-		
+
 	}
 	&.nmx-tag-votes-btn {
 		a.btn,
