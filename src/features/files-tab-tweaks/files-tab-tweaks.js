@@ -2,23 +2,8 @@
     const tweaksClass = "file-tweaks";
     const copyIdBtnClass = "nmx-copy-file-id-btn";
     let tabObserver;
-    const SVG_NS = "http://www.w3.org/2000/svg";
     const pathCopy = "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z";
     const pathCopied = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z";
-    function createIconSpan(pathData) {
-        const span = document.createElement("span");
-        span.className = "flex items-center";
-        const svg = document.createElementNS(SVG_NS, "svg");
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("role", "presentation");
-        svg.setAttribute("class", "shrink-0 size-4");
-        const path = document.createElementNS(SVG_NS, "path");
-        path.setAttribute("d", pathData);
-        path.setAttribute("style", "fill:currentColor");
-        svg.appendChild(path);
-        span.appendChild(svg);
-        return span;
-    }
     nmxRegisterToggle("optToggleFilesTabTweaks", {
         cssFiles: [ "src/features/files-tab-tweaks/files-tab-tweaks.css" ],
         onEnable: injectJS,
@@ -103,7 +88,7 @@
             btn.className = copyIdBtnClass;
             btn.title = `Copy file ID (${fileId})`;
             btn.dataset.fileId = fileId;
-            btn.replaceChildren(createIconSpan(pathCopy));
+            btn.replaceChildren(nmxCreateIconSpan(pathCopy));
             btn.addEventListener("click", copyFileId);
             span.append(idText, btn);
             actions.append(span);
@@ -114,9 +99,9 @@
         const fileId = this.dataset.fileId;
         navigator.clipboard.writeText(fileId).then(() => {
             this.classList.add("disabled");
-            this.replaceChildren(createIconSpan(pathCopied));
+            this.replaceChildren(nmxCreateIconSpan(pathCopied));
             setTimeout(() => {
-                this.replaceChildren(createIconSpan(pathCopy));
+                this.replaceChildren(nmxCreateIconSpan(pathCopy));
                 this.classList.remove("disabled");
             }, 1500);
         }).catch(error => {

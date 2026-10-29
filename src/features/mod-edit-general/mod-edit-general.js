@@ -9,9 +9,7 @@
     const iconMagnify = "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z";
     const iconWrench = "M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z";
     const iconLink = "M3.9,12C3.9,10.29 5.29,8.9 7,8.9H11V7H7A5,5 0 0,0 2,12A5,5 0 0,0 7,17H11V15.1H7C5.29,15.1 3.9,13.71 3.9,12M8,13H16V11H8V13M17,7H13V8.9H17C18.71,8.9 20.1,10.29 20.1,12C20.1,13.71 18.71,15.1 17,15.1H13V17H17A5,5 0 0,0 22,12A5,5 0 0,0 17,7Z";
-    let observer;
-    let rescanTimer;
-    let pollTimer;
+    let watcher = null;
     let panel;
     let panelState;
     let closePanelOnOutsideClick;
@@ -30,15 +28,10 @@
         document.removeEventListener("DOMContentLoaded", injectJS);
         startObserver();
         rescan();
-        clearInterval(pollTimer);
-        pollTimer = setInterval(rescan, 1e3);
     }
     function removeJS() {
         document.removeEventListener("DOMContentLoaded", injectJS);
         stopObserver();
-        clearTimeout(rescanTimer);
-        clearInterval(pollTimer);
-        pollTimer = undefined;
         closePanel();
         hideToast();
         removeButtons(classButtonFindReplace);
@@ -51,20 +44,16 @@
         });
     }
     function startObserver() {
-        observer = new MutationObserver(mutationList => {
-            const portalRoot = document.getElementById("headlessui-portal-root");
-            if (portalRoot && mutationList.every(mutation => portalRoot.contains(mutation.target))) return;
-            clearTimeout(rescanTimer);
-            rescanTimer = setTimeout(rescan, 200);
-        });
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
+        stopObserver();
+        watcher = nmxWatchPage(rescan, {
+            debounceMs: 200,
+            ignorePortalChurn: true,
+            pollMs: 1e3
         });
     }
     function stopObserver() {
-        observer?.disconnect();
-        observer = undefined;
+        watcher?.stop();
+        watcher = null;
     }
     function rescan() {
         document.querySelectorAll(".sceditor-toolbar").forEach(toolbar => {
@@ -80,7 +69,7 @@
         button.setAttribute("role", "button");
         button.setAttribute("aria-label", label);
         button.tabIndex = 0;
-        button.appendChild(createSvgIcon(iconPath));
+        button.appendChild(nmxCreateSvgIcon(iconPath));
         return button;
     }
     function appendButtonGroup(toolbar, button) {
@@ -124,16 +113,6 @@
         bindActivation(button, () => onLinkifyBareUrlsClick(button, container));
         appendButtonGroup(toolbar, button);
     }
-    const SVG_NS = "http://www.w3.org/2000/svg";
-    function createSvgIcon(pathData) {
-        const svg = document.createElementNS(SVG_NS, "svg");
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("role", "presentation");
-        const path = document.createElementNS(SVG_NS, "path");
-        path.setAttribute("d", pathData);
-        svg.appendChild(path);
-        return svg;
-    }
     function dispatchChange(el) {
         el.dispatchEvent(new Event("input", {
             bubbles: true,
@@ -144,15 +123,12 @@
             cancelable: true
         }));
     }
-    function escapeRegExp(str) {
-        return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    }
     function sourceAdapter(textarea) {
         return {
             mode: "source",
             getMatches(query, caseSensitive) {
                 if (!query) return [];
-                const re = new RegExp(escapeRegExp(query), caseSensitive ? "g" : "gi");
+                const re = new RegExp(nmxEscapeRegExp(query), caseSensitive ? "g" : "gi");
                 const value = textarea.value;
                 const matches = [];
                 let m = re.exec(value);
@@ -295,10 +271,10 @@
             count: count
         };
     }
-    function fixLegacyImageLinks(text, domainToId) {
+    function fixLegacyImageLinks(text, gameDomains) {
         let count = 0;
         const fixed = text.replace(/https?:\/\/(?:static\.)?([a-z0-9]+)\.nexusmods\.com\/downloads\/images\/([^\s[\]"']+)/gi, (match, domain, filename) => {
-            const gameId = domainToId[domain.toLowerCase()];
+            const gameId = gameDomains[domain.toLowerCase()]?.id;
             if (gameId === undefined) return match;
             count++;
             return `https://staticdelivery.nexusmods.com/mods/${gameId}/images/${filename}`;
@@ -332,7 +308,7 @@
             count: count
         };
     }
-    const LEGACY_FIX_RULES = [ text => fixLegacyFileLinks(text), (text, ctx) => fixLegacyImageLinks(text, ctx.domainToId), text => fixLegacyStaticShardImageLinks(text), text => capOversizedBbcodeSizes(text) ];
+    const LEGACY_FIX_RULES = [ text => fixLegacyFileLinks(text), (text, ctx) => fixLegacyImageLinks(text, ctx.gameDomains), text => fixLegacyStaticShardImageLinks(text), text => capOversizedBbcodeSizes(text) ];
     function applyRules(text, rules, ctx) {
         let current = text;
         let total = 0;
@@ -373,7 +349,7 @@
     function onFixLegacyIssuesClick(button, container) {
         return runSourceTextFix(button, container, LEGACY_FIX_RULES, {
             prepare: async () => ({
-                domainToId: await loadGameDomains()
+                gameDomains: await loadGameDomains()
             }),
             messageFor: total => total === 0 ? "No legacy issues found" : `Fixed ${total} legacy issue${total === 1 ? "" : "s"}`
         });

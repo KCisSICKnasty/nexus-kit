@@ -68,6 +68,12 @@ body {
 	max-width: 400px;
 }
 
+
+.nmx-syncing .nx-toggle__thumb {
+	visibility: hidden;
+	transition: none;
+}
+
 .tooltip {
 	position: relative;
 }

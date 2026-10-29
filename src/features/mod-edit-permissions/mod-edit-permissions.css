@@ -1,0 +1,52 @@
+
+.nmx-perm-license {
+	margin-left: auto;
+	margin-right: 0.5rem;
+	min-height: 28px;
+	padding: 0 0.5rem;
+	border: 1px solid var(--color-stroke-moderate, rgba(255, 255, 255, 0.3));
+	border-radius: var(--radius-sm, 0.25rem);
+	background-color: var(--color-surface-low, #18181b);
+	color: var(--color-neutral-moderate, #d4d4d8);
+	font-size: var(--text-sm, 0.875rem);
+	cursor: pointer;
+
+	&:hover:not(:disabled) {
+		color: var(--color-neutral-strong, #f4f4f5);
+		border-color: var(--color-stroke-strong, rgba(255, 255, 255, 0.6));
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--color-focus-subdued, #3b82f6);
+		outline-offset: 2px;
+	}
+
+	&:disabled {
+		cursor: progress;
+		opacity: 0.6;
+	}
+
+	& option,
+	& optgroup {
+		background-color: var(--color-surface-low, #18181b);
+		color: var(--color-neutral-moderate, #d4d4d8);
+	}
+
+
+	& option.nmx-perm-license-featured {
+		color: var(--color-primary-400, #fb923c);
+		font-weight: 600;
+	}
+}
+
+
+html.nmx-perm-applying [role="menu"] {
+	visibility: hidden !important;
+	pointer-events: none !important;
+}
+
+
+html.nmx-perm-applying button[aria-label$=" permission"].hover-overlay::before {
+	opacity: 0 !important;
+	transition: none !important;
+}

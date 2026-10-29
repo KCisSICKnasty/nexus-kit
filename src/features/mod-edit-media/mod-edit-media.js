@@ -1,37 +1,10 @@
 (() => {
     const settingName = "optToggleModEditMediaViewer";
-    const classNMX = "nmx-element";
-    const classOpen = "nmx-open";
-    const classPaused = "nmx-paused";
-    const classCurrent = "nmx-current";
-    const classTransparent = "nmx-transparent";
     const classHighlight = "nmx-highlight";
-    const classDisabled = "nmx-disabled";
-    const classBodyLock = "nmx-media-viewer-locked";
     const classPeeking = "nmx-media-viewer-peeking";
-    const idOverlay = "nmx-media-viewer";
-    const idTopBar = "nmx-media-viewer-topbar";
-    const idLabelGroup = "nmx-media-viewer-label-group";
-    const idSectionLabel = "nmx-media-viewer-section-label";
-    const idPosition = "nmx-media-viewer-position";
-    const idTopActions = "nmx-media-viewer-top-actions";
-    const idThumbBar = "nmx-media-viewer-thumb-bar";
-    const idImageBox = "nmx-media-viewer-image";
-    const idControls = "nmx-media-viewer-controls";
-    const classThumbGroup = "nmx-media-viewer-thumb-group";
-    const classThumbGroupLabel = "nmx-media-viewer-thumb-group-label";
-    const classThumbGroupItems = "nmx-media-viewer-thumb-group-items";
-    const classThumbnail = "nmx-media-viewer-thumbnail";
-    const classThumbnailIsCover = "nmx-media-viewer-thumbnail--cover";
-    const classArrow = "nmx-media-viewer-arrow";
-    const classArrowLeft = "nmx-left-arrow";
-    const classArrowRight = "nmx-right-arrow";
-    const classIconButton = "nmx-media-viewer-icon-btn";
-    const classControlButton = "nmx-media-viewer-control";
     const SECTION_AUTHOR = "author";
     const SECTION_PENDING = "pending";
     const SECTION_APPROVED = "approved";
-    const iconClose = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
     const iconLocate = "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M3.05,13H1V11H3.05C3.5,6.83 6.83,3.5 11,3.05V1H13V3.05C17.17,3.5 20.5,6.83 20.95,11H23V13H20.95C20.5,17.17 17.17,20.5 13,20.95V23H11V20.95C6.83,20.5 3.5,17.17 3.05,13M12,5A7,7 0 0,0 5,12A7,7 0 0,0 12,19A7,7 0 0,0 19,12A7,7 0 0,0 12,5Z";
     const iconDefault = "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z";
     const iconOpenInNewTab = "M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z";
@@ -41,18 +14,16 @@
         delete: "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"
     };
     const hashParamHighlightImage = "nmx-highlight-image";
+    let sections = [];
     let entries = [];
-    let currentId = null;
-    let observer;
-    let rescanTimer;
+    let viewer;
+    let watcher = null;
     let dialogWatcher;
-    let lastWheelTime = 0;
     let menuHideRequests = 0;
     let pendingHighlightId;
     const controlsCacheById = new Map;
-    let overlay, sectionLabelEl, positionEl, thumbBar, imageBox, mainImage, controlsBar;
     nmxRegisterToggle(settingName, {
-        cssFiles: [ "src/features/mod-edit-media/mod-edit-media.css" ],
+        cssFiles: [ "src/shared/image-viewer.css", "src/features/mod-edit-media/mod-edit-media.css" ],
         onEnable: () => {
             if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectJS); else injectJS();
         },
@@ -66,45 +37,57 @@
         document.removeEventListener("DOMContentLoaded", injectJS);
         document.addEventListener("click", onDocumentClick);
         pendingHighlightId = readPendingHighlightId();
+        ensureViewer();
         startObserver();
         rescan();
     }
     function removeJS() {
         document.removeEventListener("click", onDocumentClick);
-        document.removeEventListener("keydown", onKeyDown);
         stopObserver();
         dialogWatcher?.disconnect();
         dialogWatcher = undefined;
-        clearTimeout(rescanTimer);
-        closeViewer(false);
-        overlay?.remove();
-        overlay = undefined;
+        viewer?.destroy();
+        viewer = undefined;
         document.querySelectorAll("[data-nmx-image-id]").forEach(el => {
             delete el.dataset.nmxImageId;
         });
-        document.body.classList.remove(classBodyLock);
         document.documentElement.classList.remove(classPeeking);
         menuHideRequests = 0;
         controlsCacheById.clear();
+        sections = [];
         entries = [];
-        currentId = null;
         pendingHighlightId = undefined;
     }
-    function startObserver() {
-        observer = new MutationObserver(mutationList => {
-            const portalRoot = document.getElementById("headlessui-portal-root");
-            if (portalRoot && mutationList.every(mutation => portalRoot.contains(mutation.target))) return;
-            clearTimeout(rescanTimer);
-            rescanTimer = setTimeout(rescan, 200);
+    function ensureViewer() {
+        if (viewer) return;
+        viewer = nmxCreateImageViewer({
+            ariaLabel: "Image viewer",
+            getGroups: () => sections,
+            topActions: [ {
+                icon: iconLocate,
+                label: "Close and scroll to image",
+                onClick: (entry, api) => {
+                    api.close();
+                    scrollAndHighlight(entry?.li);
+                }
+            } ],
+            onOpen: () => {
+                dialogWatcher?.disconnect();
+                dialogWatcher = undefined;
+            },
+            renderControls: renderControls
         });
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
+    }
+    function startObserver() {
+        stopObserver();
+        watcher = nmxWatchPage(rescan, {
+            debounceMs: 200,
+            ignorePortalChurn: true
         });
     }
     function stopObserver() {
-        observer?.disconnect();
-        observer = undefined;
+        watcher?.stop();
+        watcher = null;
     }
     function findSectionHeadings() {
         const found = [];
@@ -149,7 +132,7 @@
             uploader: paragraphs[1]?.textContent.trim() || ""
         };
     }
-    function buildEntryFromLi(li, section, sectionLabel, indexInSection) {
+    function buildEntryFromLi(li, section, indexInSection) {
         const link = li.querySelector("a[href]");
         const thumbImg = li.querySelector("img");
         const menuButton = li.querySelector('button[aria-haspopup="menu"]');
@@ -160,26 +143,23 @@
         return {
             id: id,
             section: section,
-            sectionLabel: sectionLabel,
             li: li,
             menuButton: menuButton,
-            isThumbnail: isThumbnail,
             title: title,
             uploader: uploader,
+            badge: isThumbnail ? "★" : undefined,
             thumbSrc: thumbImg?.src ?? "",
             fullSrc: link?.href || thumbImg?.src || ""
         };
     }
     function rescan() {
-        const previousEntries = entries;
-        const previousId = currentId;
-        const sections = findSectionHeadings().map(descriptor => {
+        sections = findSectionHeadings().map(descriptor => {
             const ul = findGalleryList(descriptor);
             const items = ul ? Array.from(ul.querySelectorAll(":scope > li")) : [];
             return {
                 section: descriptor.section,
                 label: descriptor.label,
-                entries: items.map((li, i) => buildEntryFromLi(li, descriptor.section, descriptor.label, i))
+                entries: items.map((li, i) => buildEntryFromLi(li, descriptor.section, i))
             };
         }).filter(section => section.entries.length > 0);
         entries = sections.flatMap(section => section.entries);
@@ -190,130 +170,7 @@
                 scrollAndHighlight(target.li);
             }
         }
-        if (thumbBar) rebuildThumbBar(sections);
-        if (!overlay?.classList.contains(classOpen)) return;
-        if (entries.length === 0) {
-            closeViewer(false);
-            return;
-        }
-        let idx = entries.findIndex(entry => entry.id === previousId);
-        if (idx === -1) {
-            const oldIdx = previousEntries.findIndex(entry => entry.id === previousId);
-            idx = Math.min(Math.max(oldIdx, 0), entries.length - 1);
-        }
-        currentId = entries[idx].id;
-        renderCurrentEntry();
-    }
-    function ensureOverlay() {
-        if (overlay) return;
-        overlay = document.createElement("div");
-        overlay.id = idOverlay;
-        overlay.classList.add(classNMX);
-        overlay.setAttribute("role", "dialog");
-        overlay.setAttribute("aria-modal", "true");
-        overlay.setAttribute("aria-label", "Image viewer");
-        const topBar = document.createElement("div");
-        topBar.id = idTopBar;
-        const labelGroup = document.createElement("div");
-        labelGroup.id = idLabelGroup;
-        sectionLabelEl = document.createElement("span");
-        sectionLabelEl.id = idSectionLabel;
-        positionEl = document.createElement("span");
-        positionEl.id = idPosition;
-        labelGroup.append(sectionLabelEl, positionEl);
-        const topActions = document.createElement("div");
-        topActions.id = idTopActions;
-        topActions.append(createIconButton(iconLocate, "Close and scroll to image", () => closeViewer(true)), createIconButton(iconClose, "Close", () => closeViewer(false)));
-        topBar.append(labelGroup, topActions);
-        thumbBar = document.createElement("div");
-        thumbBar.id = idThumbBar;
-        imageBox = document.createElement("div");
-        imageBox.id = idImageBox;
-        mainImage = document.createElement("img");
-        imageBox.appendChild(mainImage);
-        controlsBar = document.createElement("div");
-        controlsBar.id = idControls;
-        const leftArrow = document.createElement("div");
-        leftArrow.classList.add(classArrow, classArrowLeft);
-        leftArrow.textContent = "‹";
-        leftArrow.addEventListener("click", showPrev);
-        const rightArrow = document.createElement("div");
-        rightArrow.classList.add(classArrow, classArrowRight);
-        rightArrow.textContent = "›";
-        rightArrow.addEventListener("click", showNext);
-        overlay.append(topBar, thumbBar, imageBox, controlsBar, leftArrow, rightArrow);
-        document.documentElement.appendChild(overlay);
-        overlay.addEventListener("click", e => {
-            if (e.target === overlay || e.target === imageBox) closeViewer(false);
-        });
-        imageBox.addEventListener("wheel", onWheel, {
-            passive: false
-        });
-        thumbBar.addEventListener("wheel", onThumbBarWheel, {
-            passive: false
-        });
-        document.addEventListener("keydown", onKeyDown);
-    }
-    function createIconButton(pathData, label, onClick) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.classList.add(classIconButton);
-        btn.title = label;
-        btn.setAttribute("aria-label", label);
-        btn.appendChild(createSvgIcon(pathData));
-        btn.addEventListener("click", onClick);
-        return btn;
-    }
-    const SVG_NS = "http://www.w3.org/2000/svg";
-    function createSvgIcon(pathData) {
-        const svg = document.createElementNS(SVG_NS, "svg");
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("role", "presentation");
-        const path = document.createElementNS(SVG_NS, "path");
-        path.setAttribute("d", pathData);
-        svg.appendChild(path);
-        return svg;
-    }
-    function rebuildThumbBar(sections) {
-        thumbBar.innerHTML = "";
-        sections.forEach(section => {
-            const group = document.createElement("div");
-            group.classList.add(classThumbGroup);
-            const label = document.createElement("span");
-            label.classList.add(classThumbGroupLabel);
-            label.textContent = section.label;
-            const items = document.createElement("div");
-            items.classList.add(classThumbGroupItems);
-            section.entries.forEach(entry => {
-                const thumb = document.createElement("button");
-                thumb.type = "button";
-                thumb.classList.add(classThumbnail);
-                if (entry.isThumbnail) thumb.classList.add(classThumbnailIsCover);
-                thumb.dataset.nmxImageId = entry.id;
-                thumb.title = entry.title || "Untitled image";
-                const img = document.createElement("img");
-                img.src = entry.thumbSrc;
-                img.alt = "";
-                img.loading = "lazy";
-                thumb.appendChild(img);
-                thumb.addEventListener("click", () => openViewer(entry.id));
-                items.appendChild(thumb);
-            });
-            group.append(label, items);
-            thumbBar.appendChild(group);
-        });
-    }
-    function openViewer(id) {
-        ensureOverlay();
-        rescan();
-        if (!entries.some(entry => entry.id === id)) return;
-        dialogWatcher?.disconnect();
-        dialogWatcher = undefined;
-        overlay.classList.remove(classPaused);
-        currentId = id;
-        overlay.classList.add(classOpen);
-        document.body.classList.add(classBodyLock);
-        renderCurrentEntry();
+        viewer?.refresh();
     }
     function scrollAndHighlight(li) {
         if (!li || !document.contains(li)) return;
@@ -324,111 +181,24 @@
         li.classList.add(classHighlight);
         setTimeout(() => li.classList.remove(classHighlight), 1500);
     }
-    function closeViewer(scrollToImage) {
-        if (!overlay?.classList.contains(classOpen)) return;
-        const entry = entries.find(e => e.id === currentId);
-        overlay.classList.remove(classOpen);
-        document.body.classList.remove(classBodyLock);
-        mainImage.removeAttribute("src");
-        if (scrollToImage) scrollAndHighlight(entry?.li);
-    }
-    function showPrev() {
-        step(-1);
-    }
-    function showNext() {
-        step(1);
-    }
-    function step(delta) {
-        if (!entries.length) return;
-        const idx = entries.findIndex(entry => entry.id === currentId);
-        const nextIdx = (idx + delta + entries.length) % entries.length;
-        currentId = entries[nextIdx].id;
-        renderCurrentEntry();
-    }
-    function renderCurrentEntry() {
-        const idx = entries.findIndex(entry => entry.id === currentId);
-        const entry = entries[idx];
-        if (!entry) return;
-        mainImage.classList.add(classTransparent);
-        setTimeout(() => {
-            mainImage.onload = () => mainImage.classList.remove(classTransparent);
-            mainImage.src = entry.fullSrc;
-            mainImage.alt = entry.title || "Mod image";
-        }, 120);
-        sectionLabelEl.textContent = entry.sectionLabel;
-        positionEl.textContent = `${idx + 1} / ${entries.length}`;
-        thumbBar.querySelector(`.${classThumbnail}.${classCurrent}`)?.classList.remove(classCurrent);
-        const activeThumb = thumbBar.querySelector(`[data-nmx-image-id="${CSS.escape(entry.id)}"]`);
-        activeThumb?.classList.add(classCurrent);
-        activeThumb?.scrollIntoView({
-            behavior: "smooth",
-            inline: "center",
-            block: "nearest"
-        });
-        renderControls(entry);
-    }
-    function renderControls(entry) {
-        controlsBar.innerHTML = "";
+    function renderControls(entry, controlsBar, api) {
         const entryId = entry.id;
         if (entry.fullSrc) {
-            controlsBar.appendChild(createControlButton(iconOpenInNewTab, "Open in new tab", false, () => {
+            controlsBar.appendChild(api.createControlButton(iconOpenInNewTab, "Open in new tab", false, () => {
                 window.open(entry.fullSrc, "_blank", "noopener,noreferrer");
             }));
         }
         peekMenuItems(entry).then(items => {
-            if (currentId !== entryId) return;
+            if (api.current()?.id !== entryId) return;
             items.filter(item => item.label.toLowerCase() !== "open in new tab").forEach(item => {
                 const icon = menuItemIcons[item.label.toLowerCase()] ?? iconDefault;
-                controlsBar.appendChild(createControlButton(icon, item.label, item.disabled, () => invokeMenuAction(entry, item.label)));
+                controlsBar.appendChild(api.createControlButton(icon, item.label, item.disabled, () => invokeMenuAction(entry, item.label)));
             });
         });
-    }
-    function createControlButton(pathData, label, disabled, onClick) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.classList.add(classControlButton);
-        if (disabled) btn.classList.add(classDisabled);
-        btn.disabled = disabled;
-        btn.appendChild(createSvgIcon(pathData));
-        const span = document.createElement("span");
-        span.textContent = label;
-        btn.appendChild(span);
-        btn.addEventListener("click", onClick);
-        return btn;
     }
     function resolveMenuButton(entry) {
         if (entry.menuButton && document.contains(entry.menuButton)) return entry.menuButton;
         return entry.li?.querySelector('button[aria-haspopup="menu"]') ?? null;
-    }
-    function simulateClick(el) {
-        const rect = el.getBoundingClientRect();
-        const x = rect.left + rect.width / 2;
-        const y = rect.top + rect.height / 2;
-        const common = {
-            bubbles: true,
-            cancelable: true,
-            composed: true,
-            view: window,
-            clientX: x,
-            clientY: y,
-            button: 0
-        };
-        el.dispatchEvent(new PointerEvent("pointerdown", {
-            ...common,
-            pointerId: 1,
-            pointerType: "mouse",
-            isPrimary: true
-        }));
-        el.dispatchEvent(new MouseEvent("mousedown", common));
-        if (typeof el.focus === "function") el.focus();
-        el.dispatchEvent(new PointerEvent("pointerup", {
-            ...common,
-            pointerId: 1,
-            pointerType: "mouse",
-            isPrimary: true
-        }));
-        el.dispatchEvent(new MouseEvent("mouseup", common));
-        el.dispatchEvent(new MouseEvent("click", common));
     }
     function findMenuFor(button) {
         if (!button?.id) return null;
@@ -486,10 +256,10 @@
             return [];
         }
         hideRealMenus();
-        if (!isMenuButtonExpanded(button)) simulateClick(button);
+        if (!isMenuButtonExpanded(button)) nmxSimulateClick(button);
         const menu = await waitForMenu(button);
         const items = menu ? extractMenuItems(menu) : [];
-        if (isMenuButtonExpanded(button)) simulateClick(button);
+        if (isMenuButtonExpanded(button)) nmxSimulateClick(button);
         unhideRealMenusSoon();
         controlsCacheById.set(entry.id, items);
         return items;
@@ -498,15 +268,15 @@
         const button = resolveMenuButton(entry);
         if (!button?.id) return;
         hideRealMenus();
-        if (!isMenuButtonExpanded(button)) simulateClick(button);
+        if (!isMenuButtonExpanded(button)) nmxSimulateClick(button);
         const menu = await waitForMenu(button);
         const target = menu && findMenuItemByLabel(menu, label);
         if (!target || target.getAttribute("aria-disabled") === "true" || target.disabled) {
-            if (isMenuButtonExpanded(button)) simulateClick(button);
+            if (isMenuButtonExpanded(button)) nmxSimulateClick(button);
             unhideRealMenusSoon();
             return;
         }
-        simulateClick(target);
+        nmxSimulateClick(target);
         requestAnimationFrame(() => {
             unhideRealMenusSoon();
             if (isAnyDialogOpen()) pauseForNativeDialog(); else refreshAfterAction();
@@ -521,14 +291,14 @@
         return Array.from(document.querySelectorAll('[role="dialog"]')).some(isDialogVisible);
     }
     function pauseForNativeDialog() {
-        overlay.classList.add(classPaused);
+        viewer.setPaused(true);
         dialogWatcher?.disconnect();
         dialogWatcher = new MutationObserver(() => {
             if (!isAnyDialogOpen()) {
                 dialogWatcher.disconnect();
                 dialogWatcher = undefined;
                 refreshAfterAction();
-                overlay.classList.remove(classPaused);
+                viewer.setPaused(false);
             }
         });
         dialogWatcher.observe(document.body, {
@@ -550,36 +320,6 @@
         const id = link.dataset.nmxImageId;
         if (!entries.some(entry => entry.id === id)) return;
         e.preventDefault();
-        openViewer(id);
-    }
-    function isTypingTarget(el) {
-        return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
-    }
-    function onKeyDown(e) {
-        if (!overlay?.classList.contains(classOpen) || overlay.classList.contains(classPaused)) return;
-        if (isTypingTarget(document.activeElement)) return;
-        if (e.key === "Escape" || e.key === " " || e.code === "Space") {
-            e.preventDefault();
-            closeViewer(false);
-        } else if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            showPrev();
-        } else if (e.key === "ArrowRight") {
-            e.preventDefault();
-            showNext();
-        }
-    }
-    function onWheel(e) {
-        e.preventDefault();
-        const now = Date.now();
-        if (now - lastWheelTime < 150) return;
-        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        if (Math.abs(delta) < 1) return;
-        lastWheelTime = now;
-        step(delta > 0 ? 1 : -1);
-    }
-    function onThumbBarWheel(e) {
-        e.preventDefault();
-        thumbBar.scrollLeft += e.deltaY || e.deltaX;
+        viewer?.open(id);
     }
 })();

@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- nmx-syncing is removed by popup.js once it has applied each toggle's real stored state. It has
+     to be baked in here rather than set from popup.js, which is deferred and so can't run before
+     the first paint this exists to cover. See popup.css for what it suppresses. -->
+<html lang="en" class="nmx-syncing">
 
 <head>
 	<meta charset="utf-8" />
@@ -24,6 +27,22 @@
 
 				<div class="space-y-2">
 
+					<!-- optToggleDarkThemeFixes -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleDarkThemeFixes">
+							<span class="typography-body-lg text-neutral-strong">🌓 Dark theme fixes</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Fills in the gaps in the site&#x27;s own dark theme, and dark-themes the help centre.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleDarkThemeFixes" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
 					<!-- optToggleUnreadNotificationTitles -->
 					<span class="flex items-center justify-between gap-2">
 						<label class="nx-toggle__label flex flex-col" for="optToggleUnreadNotificationTitles">
@@ -38,6 +57,22 @@
 							id="optToggleUnreadNotificationTitles" type="button">
 							<span
 								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--unchecked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleCommentTweaks -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleCommentTweaks">
+							<span class="typography-body-lg text-neutral-strong">💬 Comment tweaks</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Copy Link/Text &amp; Translate buttons. Highlight linked comment. Shift+Hover avatars to zoom.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleCommentTweaks" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
 						</button>
 					</span>
 
@@ -62,7 +97,7 @@
 						<label class="nx-toggle__label flex flex-col" for="optToggleAdvancedModSearch">
 							<span class="typography-body-lg text-neutral-strong">🔎 Advanced mod search</span>
 							<div class="typography-body-sm text-neutral-subdued">
-								Adds match type toggles to mod search filters for Tags, Title, and Description fields.
+								Adds match type toggles to mod search filters for Tags, Title, and Description fields, and a filter builder for any combination of the API&#x27;s mod fields in AND/OR groups. Marks mods in search results and profile mod lists with their Generative AI Usage tags (AI Generated, AI Media, AI Assisted).
 							</div>
 						</label>
 						<button
@@ -105,22 +140,6 @@
 						</button>
 					</span>
 
-					<!-- optToggleCommentTweaks -->
-					<span class="flex items-center justify-between gap-2">
-						<label class="nx-toggle__label flex flex-col" for="optToggleCommentTweaks">
-							<span class="typography-body-lg text-neutral-strong">💬 Comment tweaks</span>
-							<div class="typography-body-sm text-neutral-subdued">
-								Copy Link/Text &amp; Translate buttons. Highlight linked comment. Shift+Hover avatars to zoom.
-							</div>
-						</label>
-						<button
-							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
-							id="optToggleCommentTweaks" type="button">
-							<span
-								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
-						</button>
-					</span>
-
 					<!-- optToggleNewTagStyles -->
 					<span class="flex items-center justify-between gap-2">
 						<label class="nx-toggle__label flex flex-col" for="optToggleNewTagStyles">
@@ -129,6 +148,22 @@
 						<button
 							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
 							id="optToggleNewTagStyles" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleModPageTweaks -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleModPageTweaks">
+							<span class="typography-body-lg text-neutral-strong">⚙️ Mod page tweaks</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Removes translations from the &quot;Mods using this mod&quot;. Moves Adult Content &amp; Generative AI Usage tags to the start of the list, colored for visibility.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleModPageTweaks" type="button">
 							<span
 								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
 						</button>
@@ -182,6 +217,22 @@
 						</button>
 					</span>
 
+					<!-- optToggleModEditPermissions -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleModEditPermissions">
+							<span class="typography-body-lg text-neutral-strong">📜 Mod Edit: Permissions tweaks</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Adds a license picker on a mod&#x27;s Permissions edit tab.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleModEditPermissions" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
 					<!-- optTogglePageTitleTweaks -->
 					<span class="flex items-center justify-between gap-2">
 						<label class="nx-toggle__label flex flex-col" for="optTogglePageTitleTweaks">
@@ -209,6 +260,22 @@
 						<button
 							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
 							id="optToggleMediaTermsAutoAgree" type="button">
+							<span
+								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
+						</button>
+					</span>
+
+					<!-- optToggleForumTweaks -->
+					<span class="flex items-center justify-between gap-2">
+						<label class="nx-toggle__label flex flex-col" for="optToggleForumTweaks">
+							<span class="typography-body-lg text-neutral-strong">💬 Forum tweaks</span>
+							<div class="typography-body-sm text-neutral-subdued">
+								Adds a Site Profile link below each poster&#x27;s username, linking to their nexusmods.com profile.
+							</div>
+						</label>
+						<button
+							class="nx-toggle group relative flex h-7 w-12 grow-0 items-center rounded p-0.5 focus-visible:ring-focus-subdued focus-visible:ring-2 before:bg-primary-moderate"
+							id="optToggleForumTweaks" type="button">
 							<span
 								class="nx-toggle__thumb bg-neutral-subdued relative block size-5 rounded-full nx-toggle__thumb--checked after:bg-primary-subdued"></span>
 						</button>

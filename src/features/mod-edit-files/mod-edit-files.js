@@ -1,5 +1,5 @@
 (() => {
-    const settingName = "optToggleModEditFilesScanStatus";
+    const settingName = "optToggleModEditFilesTweaks";
     const EVENT_NAME = "nmx-mod-files-response";
     const SVG_NS = "http://www.w3.org/2000/svg";
     const ICON_SPRITE_PATH = "/assets/images/icons/icons.svg";
@@ -25,15 +25,14 @@
     const iconOpenInNewTabPath = "M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z";
     const isModeratorVariant = browser.runtime.getManifest().nmxVariant === "moderator";
     let latestModFiles = [];
-    let observer;
-    let rescanTimer;
+    let watcher = null;
     nmxRegisterToggle(settingName, {
         cssFiles: [ "src/features/mod-edit-files/mod-edit-files.css", "src/shared/content-preview-modal.css" ],
         onEnable: injectJS,
         onDisable: removeJS
     });
     function injectJS() {
-        injectPageScript();
+        nmxInjectPageScript("src/features/mod-edit-files/mod-edit-files-inject.js");
         document.addEventListener(EVENT_NAME, onModFilesEvent);
         if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startAfterReady); else startAfterReady();
     }
@@ -46,38 +45,26 @@
         document.removeEventListener("DOMContentLoaded", startAfterReady);
         document.removeEventListener(EVENT_NAME, onModFilesEvent);
         stopObserver();
-        clearTimeout(rescanTimer);
         nmxCloseContentPreviewModal();
         document.querySelectorAll(`.${classIcon}, .${classPreviewBtn}, .${classFileSize}, .${classQueueLink}`).forEach(el => {
             el.remove();
         });
         latestModFiles = [];
     }
-    function injectPageScript() {
-        const script = document.createElement("script");
-        script.src = browser.runtime.getURL("src/features/mod-edit-files/mod-edit-files-inject.js");
-        script.addEventListener("load", () => script.remove());
-        (document.head || document.documentElement).prepend(script);
-    }
     function onModFilesEvent(event) {
         latestModFiles = Array.isArray(event.detail) ? event.detail : [];
         applyScanIcons();
     }
     function startObserver() {
-        observer = new MutationObserver(mutationList => {
-            const portalRoot = document.getElementById("headlessui-portal-root");
-            if (portalRoot && mutationList.every(mutation => portalRoot.contains(mutation.target))) return;
-            clearTimeout(rescanTimer);
-            rescanTimer = setTimeout(applyScanIcons, 200);
-        });
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
+        stopObserver();
+        watcher = nmxWatchPage(applyScanIcons, {
+            debounceMs: 200,
+            ignorePortalChurn: true
         });
     }
     function stopObserver() {
-        observer?.disconnect();
-        observer = undefined;
+        watcher?.stop();
+        watcher = null;
     }
     function isFileTable(table) {
         const headers = Array.from(table.querySelectorAll(":scope > thead th")).map(th => th.textContent.trim());

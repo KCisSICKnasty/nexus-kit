@@ -10,8 +10,7 @@
     });
     const particleFieldClass = "nmx-bling-particle-field";
     const particleClass = "nmx-bling-particle";
-    let observer = null;
-    let pollIntervalId = null;
+    let watcher = null;
     const BRONZE_AT = 3e4;
     const SILVER_AT = 5e5;
     const GOLD_AT = 1e6;
@@ -21,18 +20,13 @@
     const MAX_PARTICLES = 40;
     function startObserver() {
         stopObserver();
-        observer = new MutationObserver(injectJS);
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
+        watcher = nmxWatchPage(injectJS, {
+            pollMs: 1e3
         });
-        pollIntervalId = setInterval(injectJS, 1e3);
     }
     function stopObserver() {
-        observer?.disconnect();
-        observer = null;
-        clearInterval(pollIntervalId);
-        pollIntervalId = null;
+        watcher?.stop();
+        watcher = null;
     }
     function parseAbbreviatedCount(text) {
         if (!text) return null;

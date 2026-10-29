@@ -171,6 +171,27 @@
 	color: #d4d4d8;
 }
 
+.nmx-fcp-risk--spoofed {
+	background-color: hsl(0, 90%, 45%);
+	color: #fff;
+	cursor: pointer;
+
+	&:hover {
+		background-color: hsl(0, 90%, 52%);
+	}
+}
+
+
+.nmx-fcp-risk--formatting {
+	background-color: hsl(30, 80%, 40%);
+	color: #fff;
+	cursor: pointer;
+
+	&:hover {
+		background-color: hsl(30, 80%, 47%);
+	}
+}
+
 .nmx-fcp-extensions {
 	display: flex;
 	flex-wrap: wrap;
@@ -260,6 +281,32 @@
 .nmx-fcp-name {
 	overflow: hidden;
 	text-overflow: ellipsis;
+
+	unicode-bidi: isolate;
+}
+
+
+.nmx-fcp-bidi-char {
+	display: inline-block;
+	margin: 0 2px;
+	padding: 0 3px;
+	border-radius: 3px;
+	background-color: hsl(0, 90%, 45%);
+	color: #fff;
+	font-size: 10px;
+	font-weight: 700;
+	unicode-bidi: isolate;
+}
+
+.nmx-fcp-name--spoofed {
+	text-decoration: underline wavy hsl(0, 90%, 60%);
+	text-underline-offset: 3px;
+}
+
+
+.nmx-fcp-name--formatting {
+	text-decoration: underline dotted hsl(30, 80%, 55%);
+	text-underline-offset: 3px;
 }
 
 .nmx-fcp-name--high {

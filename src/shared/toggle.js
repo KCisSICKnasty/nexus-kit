@@ -1,6 +1,6 @@
 function nmxRegisterToggle(settingName, {cssFiles: cssFiles, onEnable: onEnable, onDisable: onDisable, defaultEnabled: defaultEnabled = true} = {}) {
-    function apply(enabled, isInitial) {
-        if (cssFiles) {
+    function apply(enabled, isInitial, registered) {
+        if (cssFiles && !(isInitial && registered.includes(settingName))) {
             browser.runtime.sendMessage({
                 action: enabled ? "insertCSS" : "removeCSS",
                 files: cssFiles
@@ -8,15 +8,20 @@ function nmxRegisterToggle(settingName, {cssFiles: cssFiles, onEnable: onEnable,
         }
         if (enabled) onEnable?.(isInitial); else onDisable?.();
     }
+    let stateDecided = false;
     browser.storage.local.get({
-        [settingName]: defaultEnabled
+        [settingName]: defaultEnabled,
+        nmxRegisteredCss: []
     }).then(result => {
-        if (result[settingName]) apply(true, true);
+        if (stateDecided) return;
+        stateDecided = true;
+        if (result[settingName]) apply(true, true, result.nmxRegisteredCss);
     });
     browser.storage.onChanged.addListener((changes, area) => {
         if (area !== "local") return;
         if (!changes[settingName]) return;
         if (changes[settingName].newValue === changes[settingName].oldValue) return;
-        apply(changes[settingName].newValue, false);
+        stateDecided = true;
+        apply(changes[settingName].newValue, false, []);
     });
 }

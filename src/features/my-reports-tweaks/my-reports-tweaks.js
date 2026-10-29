@@ -11,21 +11,17 @@
     const TITLE_SELECTOR = "p.text-body-lg.text-neutral-strong.break-words";
     const REPORT_ID_PATTERN = /^ID: RPT(\d+)$/;
     let reportDataById = new Map;
-    let observer;
-    let rescanTimer;
+    let watcher = null;
     let imageOverlay;
     let imageOverlayImg;
-    let textOverlay;
-    let textOverlayTitle;
-    let textOverlayContent;
-    let textOverlayToken = 0;
+    let textViewer;
     nmxRegisterToggle("optToggleMyReportsTweaks", {
-        cssFiles: [ "src/features/my-reports-tweaks/my-reports-tweaks.css" ],
+        cssFiles: [ "src/shared/text-viewer.css", "src/features/my-reports-tweaks/my-reports-tweaks.css" ],
         onEnable: injectJS,
         onDisable: removeJS
     });
     function injectJS() {
-        injectPageScript();
+        nmxInjectPageScript("src/features/my-reports-tweaks/my-reports-tweaks-inject.js");
         document.addEventListener(EVENT_NAME, onReportsEvent);
         document.addEventListener("keydown", overlayKeyHandler);
         if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startAfterReady); else startAfterReady();
@@ -40,7 +36,6 @@
         document.removeEventListener(EVENT_NAME, onReportsEvent);
         document.removeEventListener("keydown", overlayKeyHandler);
         stopObserver();
-        clearTimeout(rescanTimer);
         document.querySelectorAll(`.${classSection}, .${classReportedContent}`).forEach(el => {
             el.remove();
         });
@@ -51,14 +46,9 @@
             delete title.dataset.nmxLinked;
         });
         closeImageOverlay();
-        closeTextOverlay();
+        textViewer?.destroy();
+        textViewer = undefined;
         reportDataById = new Map;
-    }
-    function injectPageScript() {
-        const script = document.createElement("script");
-        script.src = browser.runtime.getURL("src/features/my-reports-tweaks/my-reports-tweaks-inject.js");
-        script.addEventListener("load", () => script.remove());
-        (document.head || document.documentElement).prepend(script);
     }
     function onReportsEvent(event) {
         (event.detail ?? []).forEach(entry => {
@@ -72,20 +62,15 @@
         applyReportEnhancements();
     }
     function startObserver() {
-        observer = new MutationObserver(mutationList => {
-            const portalRoot = document.getElementById("headlessui-portal-root");
-            if (portalRoot && mutationList.every(mutation => portalRoot.contains(mutation.target))) return;
-            clearTimeout(rescanTimer);
-            rescanTimer = setTimeout(applyReportEnhancements, 200);
-        });
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
+        stopObserver();
+        watcher = nmxWatchPage(applyReportEnhancements, {
+            debounceMs: 200,
+            ignorePortalChurn: true
         });
     }
     function stopObserver() {
-        observer?.disconnect();
-        observer = undefined;
+        watcher?.stop();
+        watcher = null;
     }
     function findReportCards() {
         const cards = [];
@@ -129,12 +114,8 @@
     }
     function extractReportedContent(rawValue) {
         if (!rawValue) return null;
-        const tail = htmlDecode(rawValue.split("</div>").pop()).trim();
+        const tail = nmxHtmlDecode(rawValue.split("</div>").pop()).trim();
         return tail || null;
-    }
-    function htmlDecode(input) {
-        const doc = (new DOMParser).parseFromString(input, "text/html");
-        return doc.documentElement.textContent;
     }
     function ensureReportedContentSection(card, reportedContentRaw) {
         const reportedContent = extractReportedContent(reportedContentRaw);
@@ -188,7 +169,7 @@
             viewButton.className = "nxm-button nxm-button-sm nxm-button-secondary";
             viewButton.textContent = "View";
             viewButton.addEventListener("click", () => {
-                if (isImage) openImageOverlay(attachment.url, attachment.fileName); else openTextOverlay(attachment.url, attachment.fileName);
+                if (isImage) openImageOverlay(attachment.url, attachment.fileName); else openTextViewer(attachment.url, attachment.fileName);
             });
             actions.appendChild(viewButton);
         }
@@ -231,54 +212,12 @@
         imageOverlay.classList.remove("nmx-mrt-open");
         imageOverlayImg.src = "";
     }
-    function createTextOverlay() {
-        textOverlay = document.createElement("div");
-        textOverlay.className = `${classNMX} nmx-mrt-text-overlay`;
-        const box = document.createElement("div");
-        box.className = "nmx-mrt-text-overlay-box";
-        const titleRow = document.createElement("div");
-        titleRow.className = "nmx-mrt-text-overlay-title";
-        textOverlayTitle = document.createElement("span");
-        titleRow.appendChild(textOverlayTitle);
-        const closeButton = document.createElement("span");
-        closeButton.className = "nmx-mrt-text-overlay-close";
-        closeButton.textContent = "×";
-        closeButton.addEventListener("click", closeTextOverlay);
-        titleRow.appendChild(closeButton);
-        textOverlayContent = document.createElement("pre");
-        textOverlayContent.className = "nmx-mrt-text-overlay-content";
-        box.appendChild(titleRow);
-        box.appendChild(textOverlayContent);
-        textOverlay.appendChild(box);
-        textOverlay.addEventListener("click", e => {
-            if (e.target === textOverlay) closeTextOverlay();
-        });
-        document.documentElement.appendChild(textOverlay);
-    }
-    async function openTextOverlay(url, filename) {
-        if (!textOverlay) createTextOverlay();
-        textOverlay.classList.add("nmx-mrt-open");
-        textOverlayTitle.textContent = filename ?? "";
-        textOverlayContent.textContent = "Loading…";
-        const token = ++textOverlayToken;
-        try {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const text = await response.text();
-            if (token !== textOverlayToken) return;
-            textOverlayContent.textContent = text;
-        } catch (error) {
-            if (token !== textOverlayToken) return;
-            textOverlayContent.textContent = `Failed to load file: ${error.message}`;
-        }
-    }
-    function closeTextOverlay() {
-        if (!textOverlay?.classList.contains("nmx-mrt-open")) return;
-        textOverlay.classList.remove("nmx-mrt-open");
-        textOverlayToken++;
+    function openTextViewer(url, filename) {
+        textViewer ??= nmxCreateTextViewer();
+        textViewer.open(url, filename);
     }
     function overlayKeyHandler(e) {
         if (e.key !== "Escape") return;
-        if (imageOverlay?.classList.contains("nmx-mrt-open")) closeImageOverlay(); else if (textOverlay?.classList.contains("nmx-mrt-open")) closeTextOverlay();
+        if (imageOverlay?.classList.contains("nmx-mrt-open")) closeImageOverlay();
     }
 })();

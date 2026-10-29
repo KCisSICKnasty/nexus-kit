@@ -1,4 +1,6 @@
 (() => {
+    if (window.__nmxMyReportsTweaksInjected) return;
+    window.__nmxMyReportsTweaksInjected = true;
     const GRAPHQL_HOST = "moderation-router.nexusmods.com";
     const GRAPHQL_PATH = "/graphql";
     const EVENT_NAME = "nmx-my-reports-response";
@@ -46,8 +48,10 @@
     const originalOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function(method, url, ...rest) {
         this.nmxIsMyReportsGraphQL = isGraphQLRequest(method, url);
-        if (this.nmxIsMyReportsGraphQL) {
+        if (!this.nmxMyReportsListenerAttached) {
+            this.nmxMyReportsListenerAttached = true;
             this.addEventListener("readystatechange", () => {
+                if (!this.nmxIsMyReportsGraphQL) return;
                 if (this.readyState !== 4 || this.status !== 200) return;
                 try {
                     const payload = this.responseType === "json" ? this.response : JSON.parse(this.responseText);

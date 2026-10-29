@@ -1,12 +1,13 @@
 (() => {
-    const GRAPHQL_HOST = "api-router.nexusmods.com";
-    const GRAPHQL_PATH = "/graphql";
+    if (window.__nmxModEditFilesInjected) return;
+    window.__nmxModEditFilesInjected = true;
+    const GRAPHQL_ENDPOINTS = [ "api.nexusmods.com/v2/graphql", "api-router.nexusmods.com/graphql" ];
     const EVENT_NAME = "nmx-mod-files-response";
     function isGraphQLRequest(method, url) {
         if (String(method).toUpperCase() !== "POST" || typeof url !== "string") return false;
         try {
             const parsed = new URL(url, location.href);
-            return parsed.hostname === GRAPHQL_HOST && parsed.pathname === GRAPHQL_PATH;
+            return GRAPHQL_ENDPOINTS.includes(parsed.hostname + parsed.pathname);
         } catch {
             return false;
         }
@@ -32,8 +33,11 @@
     };
     const originalOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function(method, url, ...rest) {
-        if (isGraphQLRequest(method, url)) {
+        this.nmxIsModFilesGraphQL = isGraphQLRequest(method, url);
+        if (!this.nmxModFilesListenerAttached) {
+            this.nmxModFilesListenerAttached = true;
             this.addEventListener("readystatechange", () => {
+                if (!this.nmxIsModFilesGraphQL) return;
                 if (this.readyState !== 4 || this.status !== 200) return;
                 try {
                     const payload = this.responseType === "json" ? this.response : JSON.parse(this.responseText);

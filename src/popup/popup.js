@@ -1,16 +1,29 @@
 (() => {
     const debug = false;
-    if (document.getElementById("optToggleDisplayIPInfo")) nmxEnsureFlagFont();
-    browser.storage.local.get().then(result => {
-        for (const [key, value] of Object.entries(result)) {
-            if (!key.startsWith("opt")) continue;
-            if (key.startsWith("optToggle")) {
-                const toggle = document.querySelector(`#${key} > span.nx-toggle__thumb`);
-                toggle?.classList.toggle("nx-toggle__thumb--checked", Boolean(value));
-                toggle?.classList.toggle("nx-toggle__thumb--unchecked", !value);
+    try {
+        if (document.getElementById("optToggleDisplayIPInfo")) nmxEnsureFlagFont();
+    } catch (error) {
+        console.error("Failed to set up the flag font:", error);
+    }
+    function revealToggles() {
+        void document.documentElement.offsetHeight;
+        document.documentElement.classList.remove("nmx-syncing");
+    }
+    try {
+        browser.storage.local.get().then(result => {
+            for (const [key, value] of Object.entries(result)) {
+                if (!key.startsWith("opt")) continue;
+                if (key.startsWith("optToggle")) {
+                    const toggle = document.getElementById(key)?.querySelector(":scope > span.nx-toggle__thumb");
+                    toggle?.classList.toggle("nx-toggle__thumb--checked", Boolean(value));
+                    toggle?.classList.toggle("nx-toggle__thumb--unchecked", !value);
+                }
             }
-        }
-    });
+        }).catch(error => console.error("Failed to read stored toggle state:", error)).finally(revealToggles);
+    } catch (error) {
+        console.error("Failed to read stored toggle state:", error);
+        revealToggles();
+    }
     document.querySelectorAll("button.nx-toggle").forEach(btn => {
         btn.addEventListener("click", () => {
             const span = btn.querySelector("span.nx-toggle__thumb");
@@ -21,6 +34,13 @@
             });
             if (debug) console.log(`${btn.id} : ${enabled}`);
         });
+    });
+    const openTemplateManagerBtn = document.getElementById("openTemplateManagerBtn");
+    openTemplateManagerBtn?.addEventListener("click", () => {
+        browser.runtime.sendMessage({
+            action: "openTemplateManager"
+        });
+        window.close();
     });
     const updateIPDatabaseBtn = document.getElementById("updateIPDatabaseBtn");
     const updateIPDatabaseStatus = document.getElementById("updateIPDatabaseStatus");

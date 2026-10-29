@@ -1,21 +1,167 @@
-const FILE_METADATA_BASE = "https://file-metadata.nexusmods.com/file/nexus-files-s3-meta";
+var FILE_METADATA_BASE = "https://file-metadata.nexusmods.com/file/nexus-files-s3-meta";
 
-const RISK_TIER_SETS = Object.fromEntries(Object.entries(RISK_TIERS).map(([tier, exts]) => [ tier, new Set(exts) ]));
+var RISK_TIER_SETS = Object.fromEntries(Object.entries(RISK_TIERS).map(([tier, exts]) => [ tier, new Set(exts) ]));
 
-let currentModalTree;
+var FILENAME_SPOOFING_CODE_POINTS = [ 8203, 8204, 8205, 8206, 8207, 8234, 8235, 8236, 8237, 8238, 8294, 8295, 8296, 8297, 65279 ];
 
-let modalKeyHandler;
+var UNICODE_BIDI_OVERRIDE_CHARS = new Set([ 8237, 8238 ].map(cp => String.fromCodePoint(cp)));
 
-let modalCssTextPromise;
+var UNICODE_BIDI_EMBEDDING_CHARS = new Set([ 8234, 8235 ].map(cp => String.fromCodePoint(cp)));
 
-let filterDebounceTimer;
+var UNICODE_BIDI_EMBEDDING_OR_OVERRIDE_CLOSE = String.fromCodePoint(8236);
 
-const FILTER_DEBOUNCE_MS = 150;
+var UNICODE_BIDI_ISOLATE_CHARS = new Set([ 8294, 8295, 8296 ].map(cp => String.fromCodePoint(cp)));
 
-const REMEMBERED_STORAGE_KEY = "nmxRememberedFileHashes";
+var UNICODE_BIDI_ISOLATE_CLOSE = String.fromCodePoint(8297);
 
-function loadRememberedFileSet() {
+var UNICODE_ZERO_WIDTH_NON_JOINER = String.fromCodePoint(8204);
+
+var UNICODE_ZERO_WIDTH_JOINER = String.fromCodePoint(8205);
+
+var ARABIC_SCRIPT_CODE_POINT_RANGES = [ [ 1536, 1791 ], [ 1872, 1919 ], [ 2208, 2303 ], [ 64336, 65023 ], [ 65136, 65279 ] ];
+
+var EMOJI_VARIATION_SELECTOR_CODE_POINTS = new Set([ 65038, 65039 ]);
+
+var EMOJI_CATEGORY_RE = /\p{So}|\p{Sk}/u;
+
+var FILENAME_SPOOFING_CHAR_CLASS = `[${FILENAME_SPOOFING_CODE_POINTS.map(codePointEscape).join("")}]`;
+
+var FILENAME_SPOOFING_RE = new RegExp(FILENAME_SPOOFING_CHAR_CLASS);
+
+var FILENAME_SPOOFING_SPLIT_RE = new RegExp(`(${FILENAME_SPOOFING_CHAR_CLASS})`);
+
+var FILENAME_SPOOFING_FILTER = `/${FILENAME_SPOOFING_CHAR_CLASS}/`;
+
+function codePointEscape(codePoint) {
+    return `\\u${codePoint.toString(16).padStart(4, "0")}`;
+}
+
+function isArabicScriptChar(char) {
+    if (!char) return false;
+    const codePoint = char.codePointAt(0);
+    return ARABIC_SCRIPT_CODE_POINT_RANGES.some(([start, end]) => codePoint >= start && codePoint <= end);
+}
+
+function isEmojiLikeChar(char) {
+    if (!char) return false;
+    if (EMOJI_VARIATION_SELECTOR_CODE_POINTS.has(char.codePointAt(0))) return true;
+    return EMOJI_CATEGORY_RE.test(char);
+}
+
+function isExemptSpoofingChar(codePoints, index, char) {
+    const before = index > 0 ? codePoints[index - 1] : "";
+    const after = index + 1 < codePoints.length ? codePoints[index + 1] : "";
+    if (char === UNICODE_ZERO_WIDTH_NON_JOINER) return isArabicScriptChar(before) || isArabicScriptChar(after);
+    if (char === UNICODE_ZERO_WIDTH_JOINER) return isEmojiLikeChar(before) || isEmojiLikeChar(after);
+    return false;
+}
+
+function toCodePoints(str) {
+    return Array.from(str);
+}
+
+function flaggedSpoofingIndexes(str) {
+    const codePoints = toCodePoints(str);
+    const flagged = new Set;
+    codePoints.forEach((char, index) => {
+        if (FILENAME_SPOOFING_RE.test(char) && !isExemptSpoofingChar(codePoints, index, char)) flagged.add(index);
+    });
+    return {
+        codePoints: codePoints,
+        flagged: flagged
+    };
+}
+
+function hasFilenameSpoofingChars(name) {
+    return flaggedSpoofingIndexes(name).flagged.size > 0;
+}
+
+function stripFilenameSpoofingChars(name) {
+    return name.split(FILENAME_SPOOFING_SPLIT_RE).filter(part => !FILENAME_SPOOFING_RE.test(part)).join("");
+}
+
+function renderFilenameInto(el, name) {
+    const {codePoints: codePoints, flagged: flagged} = flaggedSpoofingIndexes(name);
+    let buffer = "";
+    const flushBuffer = () => {
+        if (buffer) el.appendChild(document.createTextNode(buffer));
+        buffer = "";
+    };
+    codePoints.forEach((char, index) => {
+        if (!flagged.has(index)) {
+            buffer += char;
+            return;
+        }
+        flushBuffer();
+        const marker = document.createElement("span");
+        marker.className = "nmx-fcp-bidi-char";
+        marker.textContent = `<U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}>`;
+        el.appendChild(marker);
+    });
+    flushBuffer();
+}
+
+function escapeFilenameSpoofingChars(name) {
+    const {codePoints: codePoints, flagged: flagged} = flaggedSpoofingIndexes(name);
+    return codePoints.map((char, index) => flagged.has(index) ? `<U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}>` : char).join("");
+}
+
+function overrideSpansExtension(path) {
+    const codePoints = toCodePoints(path);
+    let lastSlash = -1;
+    for (let i = 0; i < codePoints.length; i++) if (codePoints[i] === "/") lastSlash = i;
+    let extensionStart = -1;
+    for (let i = lastSlash + 1; i < codePoints.length; i++) if (codePoints[i] === ".") extensionStart = i;
+    if (extensionStart === -1) return false;
+    const prefix = codePoints.slice(0, extensionStart);
+    if (prefix.some(char => UNICODE_BIDI_ISOLATE_CHARS.has(char) || char === UNICODE_BIDI_ISOLATE_CLOSE)) return false;
+    const stack = [];
+    for (const char of prefix) {
+        if (UNICODE_BIDI_OVERRIDE_CHARS.has(char) || UNICODE_BIDI_EMBEDDING_CHARS.has(char)) stack.push(char); else if (char === UNICODE_BIDI_EMBEDDING_OR_OVERRIDE_CLOSE && stack.length) stack.pop();
+    }
+    return stack.some(char => UNICODE_BIDI_OVERRIDE_CHARS.has(char));
+}
+
+function classifyUnicodeFilenameSpoofing(path) {
+    if (!hasFilenameSpoofingChars(path)) return null;
+    return overrideSpansExtension(path) ? "extension-disguise" : "suspicious-formatting";
+}
+
+function collectSpoofedNodes(nodes, disguised = [], formatting = [], ancestorFlagged = false) {
+    for (const node of nodes) {
+        const tier = classifyUnicodeFilenameSpoofing(node.fullPath);
+        if (tier === "extension-disguise") disguised.push(node); else if (tier === "suspicious-formatting" && !ancestorFlagged) formatting.push(node);
+        if (node.type === "dir") {
+            collectSpoofedNodes(node.children, disguised, formatting, ancestorFlagged || hasFilenameSpoofingChars(node.name));
+        }
+    }
+    return [ disguised, formatting ];
+}
+
+var currentModalTree;
+
+var modalKeyHandler;
+
+var modalCssTextPromise;
+
+var filterDebounceTimer;
+
+var bodyOverflowBeforeModal;
+
+var FILTER_DEBOUNCE_MS = 150;
+
+var REMEMBERED_STORAGE_KEY = "nmxRememberedFileHashes";
+
+function hasSessionStorage() {
+    return Boolean(browser.storage?.session);
+}
+
+async function loadRememberedFileSet() {
     try {
+        if (hasSessionStorage()) {
+            const result = await browser.storage.session.get(REMEMBERED_STORAGE_KEY);
+            return result[REMEMBERED_STORAGE_KEY];
+        }
         const raw = localStorage.getItem(REMEMBERED_STORAGE_KEY);
         return raw ? JSON.parse(raw) : undefined;
     } catch {
@@ -27,19 +173,34 @@ function getModPageUrl() {
     return document.querySelector('meta[property="og:url"]')?.content || location.href;
 }
 
-function saveRememberedFileSet(sourceUrl, hashToPaths) {
-    localStorage.setItem(REMEMBERED_STORAGE_KEY, JSON.stringify({
+async function saveRememberedFileSet(sourceUrl, hashToPaths) {
+    const value = {
         sourceUrl: sourceUrl,
         hashToPaths: hashToPaths,
         modPageUrl: getModPageUrl()
-    }));
+    };
+    if (hasSessionStorage()) {
+        await browser.storage.session.set({
+            [REMEMBERED_STORAGE_KEY]: value
+        });
+        return;
+    }
+    localStorage.setItem(REMEMBERED_STORAGE_KEY, JSON.stringify(value));
 }
 
-const HASH_TOOLTIP_SHOW_DELAY_MS = 300;
+async function clearRememberedFileSet() {
+    if (hasSessionStorage()) {
+        await browser.storage.session.remove(REMEMBERED_STORAGE_KEY);
+        return;
+    }
+    localStorage.removeItem(REMEMBERED_STORAGE_KEY);
+}
 
-let hashTooltipShowTimer;
+var HASH_TOOLTIP_SHOW_DELAY_MS = 300;
 
-let hashTooltipEl;
+var hashTooltipShowTimer;
+
+var hashTooltipEl;
 
 function loadModalCssText() {
     if (!modalCssTextPromise) {
@@ -48,7 +209,7 @@ function loadModalCssText() {
     return modalCssTextPromise;
 }
 
-let safeDllHashesPromise;
+var safeDllHashesPromise;
 
 function loadSafeDllHashes() {
     if (!safeDllHashesPromise) {
@@ -68,7 +229,8 @@ async function annotateHashVerifiedDlls(nodes) {
                 walk(node.children);
                 continue;
             }
-            if (node.sha256 && getExtension(node.name) === "dll" && safeHashes.has(node.sha256)) {
+            const ext = getExtension(node.name);
+            if (node.sha256 && (ext === "dll" || ext === "asi") && safeHashes.has(node.sha256)) {
                 node.hashVerifiedSafe = true;
             }
         }
@@ -80,6 +242,8 @@ async function nmxOpenContentPreviewModal(url) {
     nmxCloseContentPreviewModal();
     const host = await buildModalShell();
     document.documentElement.appendChild(host);
+    bodyOverflowBeforeModal = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const shadowRoot = host.shadowRoot;
     const treeContainer = shadowRoot.querySelector(".nmx-fcp-tree");
     treeContainer.textContent = "Loading…";
@@ -101,6 +265,10 @@ async function nmxOpenContentPreviewModal(url) {
 
 function nmxCloseContentPreviewModal() {
     document.querySelector(".nmx-fcp-overlay")?.remove();
+    if (bodyOverflowBeforeModal !== undefined) {
+        document.body.style.overflow = bodyOverflowBeforeModal;
+        bodyOverflowBeforeModal = undefined;
+    }
     if (modalKeyHandler) {
         document.removeEventListener("keydown", modalKeyHandler);
         modalKeyHandler = undefined;
@@ -211,6 +379,31 @@ function renderModalContents(shadowRoot, tree, url) {
     riskBadge.className = `nmx-fcp-risk nmx-fcp-risk--${overallRisk}`;
     riskBadge.textContent = overallRisk === "safe" ? "SAFE" : overallRisk === "default" ? "UNKNOWN" : `${overallRisk.toUpperCase()} RISK`;
     meta.appendChild(riskBadge);
+    const [disguisedNodes, formattingNodes] = collectSpoofedNodes(tree);
+    if (disguisedNodes.length) {
+        const spoofBadge = document.createElement("span");
+        spoofBadge.className = "nmx-fcp-risk nmx-fcp-risk--spoofed";
+        spoofBadge.textContent = `⚠ ${disguisedNodes.length} DISGUISED NAME${disguisedNodes.length === 1 ? "" : "S"}`;
+        spoofBadge.title = disguisedNodes.map(node => escapeFilenameSpoofingChars(node.name)).join("\n");
+        spoofBadge.addEventListener("click", () => {
+            filterInput.value = filterInput.value === FILENAME_SPOOFING_FILTER ? "" : FILENAME_SPOOFING_FILTER;
+            clearTimeout(filterDebounceTimer);
+            applyFilter(filterInput.value);
+        });
+        meta.appendChild(spoofBadge);
+    }
+    if (formattingNodes.length) {
+        const formattingBadge = document.createElement("span");
+        formattingBadge.className = "nmx-fcp-risk nmx-fcp-risk--formatting";
+        formattingBadge.textContent = `${formattingNodes.length} UNUSUAL NAME${formattingNodes.length === 1 ? "" : "S"}`;
+        formattingBadge.title = formattingNodes.map(node => escapeFilenameSpoofingChars(node.name)).join("\n");
+        formattingBadge.addEventListener("click", () => {
+            filterInput.value = filterInput.value === FILENAME_SPOOFING_FILTER ? "" : FILENAME_SPOOFING_FILTER;
+            clearTimeout(filterDebounceTimer);
+            applyFilter(filterInput.value);
+        });
+        meta.appendChild(formattingBadge);
+    }
     const extList = document.createElement("div");
     extList.className = "nmx-fcp-extensions";
     for (const ext of [ ...high, ...medium, ...low, ...safe, ...unclassified ]) {
@@ -256,7 +449,7 @@ function collectFileHashes(nodes) {
     return result;
 }
 
-function wireHashComparison(shadowRoot, tree, url) {
+async function wireHashComparison(shadowRoot, tree, url) {
     const rememberBtn = shadowRoot.querySelector(".nmx-fcp-remember-btn");
     const compareBtn = shadowRoot.querySelector(".nmx-fcp-compare-btn");
     const goToModBtn = shadowRoot.querySelector(".nmx-fcp-goto-btn");
@@ -264,8 +457,8 @@ function wireHashComparison(shadowRoot, tree, url) {
     const treeContainer = shadowRoot.querySelector(".nmx-fcp-tree");
     const hashEntries = collectFileHashes(tree);
     const hasHashes = hashEntries.length > 0;
-    function refreshButtons() {
-        const remembered = loadRememberedFileSet();
+    async function refreshButtons() {
+        const remembered = await loadRememberedFileSet();
         forgetBtn.hidden = !remembered;
         goToModBtn.hidden = !remembered;
         if (remembered) goToModBtn.href = remembered.modPageUrl;
@@ -282,36 +475,36 @@ function wireHashComparison(shadowRoot, tree, url) {
         rememberBtn.classList.toggle("nmx-fcp-hash-btn--remembered", isRemembered);
         compareBtn.hidden = !remembered || remembered.sourceUrl === url;
     }
-    refreshButtons();
-    forgetBtn.addEventListener("click", () => {
-        localStorage.removeItem(REMEMBERED_STORAGE_KEY);
+    await refreshButtons();
+    forgetBtn.addEventListener("click", async () => {
+        await clearRememberedFileSet();
         clearHashComparison(hashEntries);
         compareBtn.disabled = false;
         compareBtn.textContent = "Compare";
-        refreshButtons();
+        await refreshButtons();
     });
     if (!hasHashes) return;
-    rememberBtn.addEventListener("click", () => {
+    rememberBtn.addEventListener("click", async () => {
         const hashToPaths = {};
         for (const {path: path, sha256: sha256} of hashEntries) {
             if (!hashToPaths[sha256]) hashToPaths[sha256] = [];
             hashToPaths[sha256].push(path);
         }
-        saveRememberedFileSet(url, hashToPaths);
+        await saveRememberedFileSet(url, hashToPaths);
         clearHashComparison(hashEntries);
         compareBtn.disabled = false;
         compareBtn.textContent = "Compare";
-        refreshButtons();
+        await refreshButtons();
     });
-    compareBtn.addEventListener("click", () => {
-        applyHashComparison(shadowRoot, treeContainer, hashEntries);
+    compareBtn.addEventListener("click", async () => {
+        await applyHashComparison(shadowRoot, treeContainer, hashEntries);
         compareBtn.disabled = true;
         compareBtn.textContent = "Compared ✓";
     });
 }
 
-function applyHashComparison(shadowRoot, treeContainer, hashEntries) {
-    const remembered = loadRememberedFileSet();
+async function applyHashComparison(shadowRoot, treeContainer, hashEntries) {
+    const remembered = await loadRememberedFileSet();
     if (!remembered) return;
     for (const {sha256: sha256, node: node} of hashEntries) {
         const nameEl = node.rowEl?.querySelector(".nmx-fcp-name");
@@ -360,7 +553,7 @@ function showHashTooltip(shadowRoot, anchor, paths) {
     const list = document.createElement("ul");
     for (const path of paths) {
         const item = document.createElement("li");
-        item.textContent = path;
+        item.textContent = escapeFilenameSpoofingChars(path);
         list.appendChild(item);
     }
     hashTooltipEl.appendChild(list);
@@ -386,7 +579,7 @@ function hideHashTooltip() {
     if (hashTooltipEl) hashTooltipEl.style.display = "none";
 }
 
-let fileContextMenuEl;
+var fileContextMenuEl;
 
 function wireFileContextMenu(shadowRoot, treeContainer) {
     treeContainer.addEventListener("contextmenu", e => {
@@ -429,9 +622,9 @@ function buildContextMenuDivider() {
     return divider;
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+var SVG_NS = "http://www.w3.org/2000/svg";
 
-const COPY_ICON_PATH = "M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z";
+var COPY_ICON_PATH = "M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z";
 
 function buildContextMenuItem(label, onClick) {
     const item = document.createElement("button");
@@ -495,7 +688,16 @@ function renderNode(node, container, depth) {
     row.appendChild(icon);
     const name = document.createElement("span");
     name.className = "nmx-fcp-name";
-    name.textContent = node.hashVerifiedSafe ? `✅ ${node.name}` : node.name;
+    if (node.hashVerifiedSafe) name.appendChild(document.createTextNode("✅ "));
+    renderFilenameInto(name, node.name);
+    const spoofingTier = classifyUnicodeFilenameSpoofing(node.fullPath);
+    if (spoofingTier === "extension-disguise") {
+        name.classList.add("nmx-fcp-name--spoofed");
+        name.title = hasFilenameSpoofingChars(node.name) ? `This name hides Unicode characters that change how it is drawn on screen. Real name: ${escapeFilenameSpoofingChars(node.name)}` : "A parent folder in this path leaves a Unicode direction override open, which can disguise this entry's real extension outside this modal (e.g. after extracting the archive).";
+    } else if (spoofingTier === "suspicious-formatting") {
+        name.classList.add("nmx-fcp-name--formatting");
+        name.title = `This name contains unusual Unicode formatting/invisible characters, but doesn't appear to disguise its extension. Real name: ${escapeFilenameSpoofingChars(node.name)}`;
+    }
     if (node.type === "file") {
         const tier = riskTierOfNode(node);
         name.classList.add(`nmx-fcp-name--${tier}`);
@@ -590,7 +792,7 @@ function buildTreeFromManifest(entries) {
     return root;
 }
 
-const manifestDirIndexes = new WeakMap;
+var manifestDirIndexes = new WeakMap;
 
 function insertManifestPath(children, parts, fileSize, sha256) {
     const [head, ...rest] = parts;
@@ -643,9 +845,10 @@ function sortTree(nodes) {
 }
 
 function getExtension(name) {
-    const idx = name.lastIndexOf(".");
+    const clean = stripFilenameSpoofingChars(name);
+    const idx = clean.lastIndexOf(".");
     if (idx <= 0) return null;
-    return name.slice(idx + 1).toLowerCase();
+    return clean.slice(idx + 1).toLowerCase();
 }
 
 function collectExtensions(nodes, set = new Set) {
@@ -666,6 +869,7 @@ function riskTierOf(ext) {
 }
 
 function riskTierOfNode(node) {
+    if (classifyUnicodeFilenameSpoofing(node.fullPath) === "extension-disguise") return "high";
     if (node.hashVerifiedSafe) return "safe";
     return riskTierOf(getExtension(node.name));
 }
